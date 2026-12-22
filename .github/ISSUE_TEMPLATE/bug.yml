@@ -1,0 +1,25 @@
+name: Bug
+description: The lock, a skill, or a hook did the wrong thing
+labels: [bug]
+body:
+  - type: dropdown
+    attributes:
+      label: What went wrong?
+      options:
+        - Claude edited files without my approval
+        - An approval was not recognised
+        - Something harmless was blocked
+        - Claude decided behavior without asking
+        - Too many questions, or the wrong ones
+        - Something else
+    validations: {required: true}
+  - type: textarea
+    attributes:
+      label: What happened
+      description: The exact message you typed and what Claude did. Remove anything private.
+    validations: {required: true}
+  - type: input
+    attributes:
+      label: Environment
+      placeholder: "Claude Code 2.1.336, Windows 11, Git Bash"
+    validations: {required: true}

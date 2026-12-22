@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="your-call logo: a smiling padlock" width="110"></p>
+
 # Claude writes the code. Logic? Your call.
 
 <p align="center">

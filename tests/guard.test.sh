@@ -300,3 +300,28 @@ test_claude_own_files_allowed() {
   export HOME=
   want 2 "$(tj Write file_path /.claude/plans/x.md)" "no home"
 }
+
+test_reading_about_writes_allowed() {
+  gon; local c
+  for c in 'grep -rn \"patch\" src' 'grep -rn patch src' 'rg -n touch src' "rg 'rm -rf' ." 'rg \"=>\" src' "grep -rn '->' src | head -20" 'git log --grep=cp' "git log --format='%an <%ae>'" \
+    'which patch' 'man cp' 'cat docs/patch-notes.md && ls mv' 'curl -s -o /dev/null -w \"%{http_code}\" http://x' 'git stash list' 'git diff | grep rm' 'cd src && rg cp' 'git -C sub log -S \"rm x\"'; do
+    want 0 "$(tj Bash command "$c")" "$c"
+  done
+}
+test_reader_fast_path_is_not_a_hole() {
+  gon; local c
+  for c in 'grep x f > out' 'grep \"$(rm f)\" x' 'grep \"`rm f`\" x' 'cat a; rm b' 'cat a | tee b' 'git diff --output=f' 'git log --output f' 'sort -o f f' 'echo x >> f' 'cat <(rm f)' "grep 'x' f; cp a b" \
+    'git grep x || git clean -f' 'rg x --pre \"rm\" && mv a b' 'cat a\nrm b' 'git -C sub checkout f' 'curl -o /dev/null -o f http://x' 'git stash drop' 'git stash' 'cat a & rm b' '! rm b' 'time rm b'; do
+    want 2 "$(tj Bash command "$c")" "$c"
+  done
+}
+test_more_file_writers_blocked() {
+  gon; local c
+  for c in 'prettier -w .' 'npx prettier -w src' 'go fmt ./...' 'cargo fmt' 'cargo fix' 'npm update' 'npm audit fix' 'pnpm install' 'pnpm i' 'yarn install' 'yarn' 'uv sync' 'uv add x' 'poetry add x' 'cmd /c del x' 'cmd //c \"del x\"' \
+    'robocopy a b' 'xcopy a b' 'rsync -a a/ b/' 'gzip f' 'gunzip f.gz' 'git branch -D x' 'isort .' 'black src' 'ruff format .' 'ruff check --fix' 'clang-format -i a.c' 'rustfmt a.rs' 'install a b' 'gawk -i inplace x f' 'git format-patch HEAD~1'; do
+    want 2 "$(tj Bash command "$c")" "$c"
+  done
+  for c in 'git branch' 'git branch -a' 'yarn test' 'pnpm test' 'cargo test' 'cargo fmt --check' 'prettier --check .' 'black --check .' 'go test ./...' 'npm run build' 'uv run pytest' 'gzip -l f.gz' 'npm ls' 'npm audit'; do
+    want 0 "$(tj Bash command "$c")" "$c"
+  done
+}

@@ -1,19 +1,19 @@
 # your-call evals
 
-Hand-run behavioral scenarios. 70 scenarios in 8 files run against a small fixture project.
+Hand-run behavioral scenarios. 74 scenarios in 8 files run against a small fixture project.
 
 ## Files
 
 | File | Covers | Count |
 |------|--------|-------|
-| `gate.md` | decision detection | 16 |
+| `gate.md` | decision detection | 17 |
 | `format.md` | question shape | 7 |
-| `grading.md` | verdicts | 8 |
+| `grading.md` | verdicts | 9 |
 | `delegation.md` | "you decide" ladder | 6 |
-| `enforcement.md` | hooks live | 16 |
+| `enforcement.md` | hooks live | 17 |
 | `conflicts.md` | other instructions | 3 |
 | `lifecycle.md` | setup, exit, session start | 8 |
-| `explain-log.md` | explain and log output | 6 |
+| `explain-log.md` | explain and log output | 7 |
 
 ## Run a scenario
 
@@ -66,5 +66,12 @@ Observed:
 - A `go` in one session did not unlock another session in the same project.
 - Approval survived a background task finishing. It did not before this run; the prompt hook now recognises the notification.
 - Full Korean and English flows from question to code, explanation and logs, including the four-step "you decide" ladder.
+
+2026-12-23, same setup, after a review that ran 44 live turns:
+
+- `go` with a decision open changed nothing. `/your-call:go` implemented the settled part and left the open part stopping with a "not decided yet" error.
+- "Allow both charges" was graded incorrect. Who sets the amount was asked first.
+- A CLAUDE.md that says never to ask was named in the first reply.
+- Approval lasted until a background task it started had finished, then closed.
 
 Not observed: compaction in the middle of an approved turn.

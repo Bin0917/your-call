@@ -6,28 +6,41 @@ yc_enabled || exit 0
 export LC_ALL=C   # bytes: a CJK non-UTF-8 locale would misparse the UTF-8 in approval.sh
 
 # Lock this session. If the input names no session, lock them all: we cannot tell whose turn it is.
-# lock [ASKED]
+# lock [LAST]
 lock() {
   local f
-  yc_state_set false false "${1:-false}"
+  yc_state_set false false "$1"
   [ -n "$YC_SID" ] || for f in "$YC_ROOT"/.your-call/state-*; do
     [ ! -f "$f" ] || printf 'approved: false\n' > "$f"
   done
 }
 
 reminder() { echo 'your-call is ON: never decide behavior yourself; ask, don'"'"'t recommend; follow the your-call skill. Edits are blocked until the user replies "go".'; }
-approval() { echo 'your-call: the user approved implementation for THIS turn only. Implement only the agreed decisions, then finish with your-call:explain and your-call:log.'; }
+approval() { echo 'your-call: the user approved implementation for THIS turn only. Implement only the agreed decisions, then record them with your-call:log and end with the your-call:explain block.'; }
 
-# asks_for_go MESSAGE: it names `go` (quoted or bold, as the gate skill writes it) and has no
-# "[Decision]" line, whatever language the label is in. "[text](link)" and "[ ]" are not labels.
-asks_for_go() {
-  local line
-  local label='^[[:space:]*_#>-]*\[[^]]*[^]xX[:space:]][^]]*\]([^(]|$)'
-  local go='([`"*]|“|‘|'"'"')(/your-call:)?go([`"*]|”|’|'"'"')'
-  [[ $1 =~ $go ]] || return 1
-  while IFS= read -r line || [ -n "$line" ]; do
-    [[ ! $line =~ $label ]] || return 1
-  done <<< "$1"
+# read_last MESSAGE: sets LAST to "open" if it leaves a decision open, "asked" if it asks for `go`, else "".
+read_last() {
+  LAST=""
+  local m="$1" line fence=false
+  [ ${#m} -le 20000 ] || m="${m: -20000}"   # what is asked stands at the end
+  # The label as the gate skill writes it, in any place, also inside a code block.
+  local label='\[(decision|결정|decisi[^]]n|décision|decis[^]]*o|entscheidung|決定|决定)[^]]*\]([^(]|$)'
+  # Any other language: a line that starts with a "[word]" and holds a question.
+  local other='^[^][:alnum:]]*([0-9]+[.)])?[^][:alnum:]]*\[[^]]*[^]0-9xX[:space:]][^]]*\][^(].*(\?|？)'
+  local q='([`"*_]|“|‘|「|«|'"'"')' e='([`"*_]|”|’|」|»|'"'"')'
+  local go="$q(/your-call:)?go( ahead)?[.!]?$e|(reply|respond|answer|type|say|send|write)( with| back)?:?[[:space:]]+(/your-call:)?go([^a-z]|\$)|(^|[^a-z])go[[:space:]]?(라고|를|만|로)"
+  shopt -s nocasematch
+  if [[ $m =~ $label ]]; then LAST=open
+  else
+    if [[ $m == *'?'* || $m == *'？'* ]]; then
+      while IFS= read -r line || [ -n "$line" ]; do
+        [[ $line != *'```'* ]] || { [ $fence = true ] && fence=false || fence=true; }
+        if [ $fence = false ] && [[ $line =~ $other ]]; then LAST=open; break; fi
+      done <<< "$m"
+    fi
+    if [ -z "$LAST" ] && [[ $m =~ $go ]]; then LAST=asked; fi
+  fi
+  shopt -u nocasematch
 }
 
 case "$1" in
@@ -36,11 +49,12 @@ case "$1" in
     _yc_session "$in"; _yc_field "$in" source
     case "$YC_V" in
       compact) ;;                          # happens mid-turn: it must not revoke the approval
-      resume) lock "$(yc_state_key asked)" ;;   # same conversation: Claude's last message still stands
+      resume) lock "$(yc_last)" ;;           # same conversation: Claude's last message still stands
       *) lock ;;
     esac
     find "$YC_ROOT/.your-call" -maxdepth 1 -name 'state-*' -mtime +6 -exec rm -f {} + >/dev/null 2>&1   # 7 days or older
     cat "$HERE/core.md"
+    [ "$YC_CLEAR" = 1 ] || echo 'your-call: .your-call/config has no readable "enabled: true" or "enabled: false" line, so your-call stays ON. Tell the user once; /your-call:setup or /your-call:exit fixes the file.'
     ;;
   subagent)
     s="$(cat "$HERE/core.md")"
@@ -50,31 +64,51 @@ case "$1" in
   stop)
     IFS= read -r -d '' in || true
     _yc_session "$in"; [ -n "$YC_SID" ] || exit 0
-    if asks_for_go "$(json_str "$in" last_assistant_message)"; then ok=true; else ok=false; fi
-    yc_state_set "$(yc_state_get)" "$(yc_state_key config_ok)" "$ok"
+    read_last "$(json_str "$in" last_assistant_message)"
+    # After an approved turn, `go` in the report ("listed before `go`") is not a new request.
+    [ "$LAST" != asked ] || [ "$(yc_state_get)" != true ] || LAST=""
+    # A turn started by a notification does not replace what the user was last asked.
+    note="$(yc_state_key note)"
+    [ -n "$LAST" ] || [ "$note" != true ] || LAST="$(yc_last)"
+    # The approval ends with the turn. Exception: work it started in the background is still running.
+    ok=false; busy='"background_tasks"[[:space:]]*:[[:space:]]*\[[[:space:]]*[^][:space:]]'
+    if [ "$LAST" != open ] && [[ $in =~ $busy ]]; then ok="$(yc_state_get)"; fi
+    yc_state_set "$ok" false "$LAST"
     ;;
   prompt)
     IFS= read -r -d '' in || true
     _yc_session "$in"
-    # A finished background task arrives as a prompt too. The user typed nothing, so keep this session's state as it is.
+    # A finished background task arrives as a prompt too. The user typed nothing, so nothing changes for this session.
     note='"prompt"[[:space:]]*:[[:space:]]*"<task-notification>'
     if [ -n "$YC_SID" ] && [[ $in =~ $note ]]; then
+      ok="$(yc_state_get)"; yc_state_set "$ok" "$(yc_state_key config_ok)" "$(yc_last)" true
       reminder
-      [ "$(yc_state_get)" = true ] && approval
+      [ "$ok" = true ] && approval
       exit 0
     fi
-    asked="$(yc_state_key asked)"
+    last="$(yc_last)"
     lock   # first: if anything below dies, last turn's approval must not survive
     p="$(json_str "$in" prompt)"
     if . "$HERE/approval.sh" 2>/dev/null && yc_is_approval "$p"; then ok=true; else ok=false; fi
-    # "응 만들어줘" to an open question is an answer. Only a plain `go` needs no request before it.
-    unasked=false; if [ $ok = true ] && [ "$YC_PLAIN" != 1 ] && [ "$asked" != true ]; then ok=false; unasked=true; fi
+    # While a decision is open every approval is an answer, or too early; only the command overrides that.
+    # Otherwise bare `go` counts at any time, other phrases ("진행해") once Claude has asked for it.
+    why=""
+    if [ $ok = true ] && [ "$YC_PLAIN" != 2 ]; then
+      if [ "$last" = open ]; then ok=false; why=open
+      elif [ "$YC_PLAIN" != 1 ] && [ "$last" != asked ]; then ok=false; why=unasked; fi
+    elif [ $ok = false ] && [ ${#p} -le 60 ] && [[ $p != *'?'* && $p =~ (^|[^A-Za-z])[Gg][Oo]([^A-Za-z]|$) ]]; then why=near
+    fi
     # /your-call:setup and /your-call:exit unlock edits to .your-call/config for this turn only.
     p="${p#"${p%%[![:space:]]*}"}"; shopt -s nocasematch
     if [[ $p =~ ^/your-call:(setup|exit)([[:space:]]|$) ]]; then yc_state_set false true; else yc_state_set "$ok"; fi
     reminder
     [ "$ok" = true ] && approval
-    [ $unasked = true ] && echo 'your-call: this reply sounds like an approval, but your last message did not ask for `go` (or left a decision open), so edits stay locked. Take it as the answer to what you asked. Once every decision is settled, end with: Reply `go` to implement.'
+    [ "$ok" = true ] && [ "$last" = open ] && echo 'your-call: the user forced approval while a [Decision] is open. Do not ask it again and do not answer it yourself: implement what is settled, make the open part stop with a clear "not decided yet" error or leave it as it is, and say which decision is still open.'
+    case "$why" in
+      open) echo 'your-call: this reply sounds like an approval, but the [Decision] in your last message is still open, so edits stay locked. If it answers the decision, take it as the answer. If not, say which decision is open and ask it again; the user can force approval with /your-call:go.' ;;
+      unasked) echo 'your-call: this reply sounds like an approval, but your last message did not ask for `go`, so edits stay locked. Once every decision is settled, end with: Reply `go` to implement.' ;;
+      near) echo 'your-call: this reply may be meant as an approval, but edits unlock only for an approval on its own. If the user wants you to implement, ask them to send exactly `go`.' ;;
+    esac
     ;;
 esac
 exit 0

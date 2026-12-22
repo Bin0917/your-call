@@ -61,34 +61,30 @@ yc_enabled() { _yc_get enabled; case "$YC_V" in [Tt][Rr][Uu][Ee]) return 0 ;; es
 # field order); \uXXXX escapes are not decoded. JSON goes via stdin, not env/args,
 # to stay under the Linux 128 KiB per-string exec limit.
 json_str() {
-  printf '%s' "$1" | YC_FIELD="$2" awk '
-    function readstr(   out, c, n) {  # at s[i]=="\"": decode string, leave i past closing quote
-      out = ""; i++
-      while (i <= n_) {
-        c = substr(s, i, 1)
-        if (c == "\\") {
-          n = substr(s, i + 1, 1); i += 2
-          if (n == "n") out = out "\n"
-          else if (n == "t") out = out "\t"
-          else if (n == "r") out = out "\r"
-          else if (n == "\"" || n == "\\" || n == "/") out = out n
-          else out = out "\\" n
-        } else if (c == "\"") { i++; return out }
-        else { out = out c; i++ }
+  printf '%s\n' "$1" 2>/dev/null | YC_FIELD="$2" LC_ALL=C awk '
+    # Records are the pieces between quotes, so cost grows with the input, not its square (macOS awk).
+    function decode(v,   out, p, n) {
+      while ((p = index(v, "\\"))) {
+        n = substr(v, p + 1, 1); out = out substr(v, 1, p - 1)
+        if (n == "n") out = out "\n"
+        else if (n == "t") out = out "\t"
+        else if (n == "r") out = out "\r"
+        else if (n == "\"" || n == "\\" || n == "/") out = out n
+        else out = out "\\" n
+        v = substr(v, p + 2)
       }
-      open = 1; return ""   # input ended inside the string: truncated, so not a value
+      return out v
     }
-    function skipws() { while (substr(s, i, 1) ~ /[ \t\r\n]/) i++ }
-    { s = s (NR > 1 ? "\n" : "") $0 }
-    END {
-      f = ENVIRON["YC_FIELD"]; n_ = length(s); i = 1
-      while (i <= n_) {
-        if (substr(s, i, 1) != "\"") { i++; continue }
-        k = readstr(); skipws()
-        if (substr(s, i, 1) != ":") continue
-        i++; skipws()
-        if (k == f && substr(s, i, 1) == "\"") { v = readstr(); if (!open) printf "%s", v; exit }
-      }
+    BEGIN { RS = "\""; f = ENVIRON["YC_FIELD"] }
+    found { printf "%s", decode(val); exit }   # another record: the closing quote was really there
+    !instr { want = (key == f && $0 ~ /^[ \t\r\n]*:[ \t\r\n]*$/); instr = 1; buf = ""; next }
+    {
+      n = 0; len = length($0)
+      while (n < len && substr($0, len - n, 1) == "\\") n++
+      if (want || length(buf) < 256) buf = buf $0 (n % 2 ? "\"" : "")   # other long strings are only skipped
+      if (n % 2) next                          # that quote was escaped: still inside the string
+      instr = 0
+      if (want) { val = buf; found = 1 } else key = buf
     }'
 }
 

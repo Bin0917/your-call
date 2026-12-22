@@ -35,6 +35,8 @@ test_state_roundtrip() {
 test_json_large_input() {
   local big; big="$(head -c 300000 /dev/zero | tr '\0' 'a')"
   assert_eq Bash "$(json_str "{\"content\":\"$big\",\"tool_name\":\"Bash\"}" tool_name)" "large payload"
+  big="$(head -c 200000 /dev/zero | tr '\0' 'a' | sed 's/aaaaaaaaaa/a\\"b\\\\c\\n/g')"   # code-like: full of escapes
+  assert_eq x.js "$(json_str "{\"content\":\"$big\",\"file_path\":\"x.js\"}" file_path)" "large, many escapes"
 }
 
 test_state_key_roundtrip() {
@@ -60,4 +62,13 @@ test_root_walks_up_and_terminates() {
   for d in / // C: 'C:\' C:/ 'C:\nope\a' C:/nope/a /nope/a nope . '\\srv\share\a' //srv/share; do
     CLAUDE_PROJECT_DIR="$d"; assert_eq "$d" "$(yc_root)" "falls back to the start [$d]"
   done
+}
+
+test_json_escapes_at_string_ends() {
+  assert_eq 'a\' "$(json_str '{"x":"a\\","k":"v"}' x)" "escaped backslash before the closing quote"
+  assert_eq v "$(json_str '{"x":"a\\","k":"v"}' k)" "next key"
+  assert_eq '"' "$(json_str '{"x":"\""}' x)" "only a quote"
+  assert_eq '' "$(json_str '{"x":"","k":"v"}' x)" "empty value"
+  assert_eq v "$(json_str '{"x":"","k":"v"}' k)" "after an empty value"
+  assert_eq v "$(json_str '{"k":null,"a":["k","k"],"k" : "v"}' k)" "a value equal to the key name"
 }

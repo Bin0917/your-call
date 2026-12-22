@@ -1,0 +1,9 @@
+{
+  "name": "your-call",
+  "version": "0.1.0",
+  "description": "Claude writes the code. Logic? Your call. Stops Claude from deciding behavior for you, grades your answers, blocks edits until you say go.",
+  "author": { "name": "Bin0917" },
+  "license": "MIT",
+  "repository": "https://github.com/Bin0917/your-call",
+  "keywords": ["claude-code", "claude-code-skills", "agent-skills", "learning", "human-in-the-loop"]
+}

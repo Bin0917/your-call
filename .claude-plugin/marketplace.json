@@ -1,0 +1,12 @@
+{
+  "name": "your-call",
+  "description": "your-call: Claude writes the code, you make the logic calls.",
+  "owner": { "name": "Bin0917" },
+  "plugins": [
+    {
+      "name": "your-call",
+      "source": "./",
+      "description": "Claude writes the code. Logic? Your call. Stops Claude from deciding behavior for you, grades your answers, blocks edits until you say go."
+    }
+  ]
+}

@@ -77,7 +77,6 @@ You answer, Claude grades it, asks anything still open, then waits for `go`.
 - Any directory named `.your-call` counts as the your-call folder, not only the one at the project root, so files in it other than `state*` and `config` can be edited via Edit/Write without approval.
 - Shell commands that name `.your-call` and look like a write are blocked even in an approved turn, using the same heuristic, so `python -c` can still change the config or approval files. A command that hides the name (a variable, a wildcard) or never mentions it is not caught either: in an approved turn `git clean -fdx` deletes `.your-call/`, which turns the plugin off for the project.
 - Some reads are blocked by mistake because they name `.your-call` next to a write word, such as `npm ci && cat .your-call/decisions.md`, or a commit message that mentions `.your-call`.
-- The install commands have not been tested yet (the repo is not published at the time of writing).
 - Approval must be the whole message. "B, and go" records the answer but does not unlock; reply `go` or `/your-call:go` alone. The detector knows a fixed set of phrases, so typos (`진헹해`) and unusual wording stay locked; just send `go`.
 - The detector reads one message, not the question before it. A natural phrase that answers a yes/no decision question (`yes, do it`, `응 만들어줘`, `좋아 가자`) also unlocks that turn.
 - `senior` level behaves like `beginner` for now.

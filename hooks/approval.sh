@@ -2,6 +2,7 @@
 # Approval detector for inject.sh. Sourced; defines yc_is_approval. Bash 3.2, builtins only.
 # A message approves iff it splits completely into known phrases (longest first) with at least
 # one approval phrase. Any unknown word, any "?" and any unlisted emoji locks.
+# Sets YC_PLAIN=1 when the message is just `go` or /your-call:go, which cannot be an answer to a question.
 # Lists are comma-delimited; commas never survive normalization, so ",$p," is an exact lookup.
 
 # Bare nouns: approve only when nothing but YC_POLITE follows ("구현 그대로" = keep it as is).
@@ -45,6 +46,7 @@ done
 unset _s _e
 
 yc_is_approval() {
+  YC_PLAIN=0
   local LC_ALL=C t="$1" p i prev="" slash=0 head=0 weak=0 asis=0 work=0
   local up=ABCDEFGHIJKLMNOPQRSTUVWXYZ lo=abcdefghijklmnopqrstuvwxyz
   # No approval is this long; skip normalizing pasted walls of text.
@@ -71,7 +73,8 @@ yc_is_approval() {
   while [[ $t == *gogogo* ]]; do t=${t//gogogo/gogo}; done
   t=${t# }; t=${t% }
 
-  if [ $slash = 1 ]; then [ -z "$t" ]; return; fi
+  if [ $slash = 1 ]; then YC_PLAIN=1; [ -z "$t" ]; return; fi
+  [ "$t" != go ] || YC_PLAIN=1
 
   while [ -n "$t" ]; do
     p=$t

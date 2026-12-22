@@ -46,6 +46,7 @@ Now: two orders are created.
 - One question per turn. Ask the decision that blocks the most others first.
 - After an answer: verdict (grade), then the next single question in the same message. An incomplete follow-up replaces the next question.
 - Ask what happens, once. Do not follow up a settled outcome ("it throws an error") with questions about its details.
+- While a decision is open, always label it `[Decision]` (translated is fine) and do not mention `go`. The hook uses both to tell an answer from an approval.
 - Track open decisions yourself; do not show the user a backlog unless asked.
 - When every decision is settled, name the shape choices you will make in one line (`Without asking: ...`) so the user can object, then end with: "Reply `go` to implement."
 

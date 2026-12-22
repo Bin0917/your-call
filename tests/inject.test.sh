@@ -114,3 +114,56 @@ test_prompt_task_notification_keeps_state() {
   spr B "$n"; assert_eq false "$(appr B)" "no state yet"
   spr A go; spr A "see <task-notification>"; assert_eq false "$(appr A)" "only as a prefix"
 }
+
+# A natural approval counts only when Claude's last message asked for `go` and left no decision open.
+stp() { printf '{"session_id":"%s","hook_event_name":"Stop","last_assistant_message":"%s","background_tasks":[]}' "$1" "$2" | bash "$ROOT/hooks/inject.sh" stop; }
+ASK='All set.\n\nReply `go` to implement.'
+OPEN='**Sound.**\n\n[Decision] Add a retry too?\nNow: nothing handles this yet.'
+
+test_natural_approval_needs_the_ask() {
+  on; local p
+  for p in '응 만들어줘' 'yes, do it' '진행해' 'lgtm' 'go ahead'; do
+    stp A "$OPEN"; spr A "$p"; assert_eq false "$(appr A)" "[$p] answers an open decision"
+    stp A "$ASK"; spr A "$p"; assert_eq true "$(appr A)" "[$p] after the ask"
+  done
+  spr B '진행해'; assert_eq false "$(appr B)" "nothing asked in this session"
+}
+test_plain_go_always_approves() {
+  on; local p
+  for p in go 'Go!' '`go`' 'ＧＯ' '/your-call:go' '/your-call:go 🚀'; do stp A "$OPEN"; spr A "$p"; assert_eq true "$(appr A)" "[$p]"; done
+  for p in 'go go' 'ok go' 'go ahead' 'go?' '/your-call:go now'; do stp A "$OPEN"; spr A "$p"; assert_eq false "$(appr A)" "[$p]"; done
+}
+test_what_counts_as_the_ask() {
+  on; local m
+  for m in "$ASK" '구현하려면 `go`라고 답해 주세요.' 'Reply \"go\" to implement.' 'Reply **go** to implement.' 'Send `/your-call:go`.' \
+    '- [x] done\n- [ ] todo\nReply `go`.' '[orders.js](orders.js) changes.\nReply `go`.'; do
+    stp A "$m"; spr A '진행해'; assert_eq true "$(appr A)" "asks: $m"
+  done
+  for m in "$OPEN" "$OPEN"'\nThen reply `go`.' '[결정] 취소하면?\n지금: 없음\n그다음 `go`' '**[Decision 2]** Which?\nReply `go` later.' '- [Decision] Which? `go`' \
+    'Two ways to go. Which one?' 'Use `golang`?' '' 'I added it.'; do
+    stp A "$m"; spr A '진행해'; assert_eq false "$(appr A)" "does not ask: $m"
+  done
+}
+test_the_ask_is_used_once() {
+  on; stp A "$ASK"; spr A 'wait, one question'; spr A '진행해'; assert_eq false "$(appr A)" "an older ask"
+  stp A "$ASK"; stp B "$OPEN"; spr B '진행해'; assert_eq false "$(appr B)" "another session's ask"
+  spr A '진행해'; assert_eq true "$(appr A)" "own ask still there"
+}
+test_the_ask_across_session_events() {
+  on; local s
+  for s in resume compact; do spr A x; stp A "$ASK"; sst A "$s"; assert_eq false "$(appr A)" "$s grants nothing"; spr A '진행해'; assert_eq true "$(appr A)" "ask survives $s"; done
+  for s in clear startup; do stp A "$ASK"; sst A "$s"; spr A '진행해'; assert_eq false "$(appr A)" "ask gone after $s"; done
+}
+test_stop_changes_only_the_ask() {
+  on; spr A go; assert_eq "" "$(stp A "$OPEN")" "silent"; assert_eq true "$(appr A)" "approval kept for background work"
+  stp A "$ASK"; assert_eq true "$(appr A)" "still"
+  stp C "$ASK"; assert_eq false "$(appr C)" "never grants"
+  stp A "$ASK"; printf '{"session_id":"A","last_assistant_message":"Reply `go`' | bash "$ROOT/hooks/inject.sh" stop; spr A '진행해'; assert_eq false "$(appr A)" "truncated input"
+  printf '{"last_assistant_message":"Reply `go`"}' | bash "$ROOT/hooks/inject.sh" stop; assert_eq 0 "$?" "no session"; assert_file_absent .your-call/state
+}
+test_stop_disabled_silent() { assert_eq "" "$(stp A "$ASK")" "stdout"; assert_file_absent .your-call; }
+test_unasked_approval_is_explained() {
+  on; stp A "$OPEN"
+  assert_contains "$(printf '{"session_id":"A","prompt":"응 만들어줘"}' | bash "$ROOT/hooks/inject.sh" prompt)" "did not ask for" "told why"
+  case "$(printf '{"session_id":"A","prompt":"B please"}' | bash "$ROOT/hooks/inject.sh" prompt)" in *"did not ask for"*) fail "only for approval-like replies" ;; esac
+}

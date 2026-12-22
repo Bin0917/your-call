@@ -33,10 +33,13 @@ test_state_roundtrip() {
   yc_state_set false; assert_eq false "$(yc_state_get)" "set false"
 }
 test_json_large_input() {
-  local big; big="$(head -c 300000 /dev/zero | tr '\0' 'a')"
-  assert_eq Bash "$(json_str "{\"content\":\"$big\",\"tool_name\":\"Bash\"}" tool_name)" "large payload"
+  # The JSON is built in a variable: bash 3.2 misreads \" inside "$(...)".
+  local big json; big="$(head -c 300000 /dev/zero | tr '\0' 'a')"
+  json='{"content":"'"$big"'","tool_name":"Bash"}'
+  assert_eq Bash "$(json_str "$json" tool_name)" "large payload"
   big="$(head -c 200000 /dev/zero | tr '\0' 'a' | sed 's/aaaaaaaaaa/a\\"b\\\\c\\n/g')"   # code-like: full of escapes
-  assert_eq x.js "$(json_str "{\"content\":\"$big\",\"file_path\":\"x.js\"}" file_path)" "large, many escapes"
+  json='{"content":"'"$big"'","file_path":"x.js"}'
+  assert_eq x.js "$(json_str "$json" file_path)" "large, many escapes"
 }
 
 test_state_key_roundtrip() {

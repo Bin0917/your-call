@@ -82,7 +82,7 @@ You answer, Claude grades it, asks anything still open, then waits for `go`.
 - Approval must be the whole message. "B, and go" records the answer but does not unlock; reply `go` or `/your-call:go` alone. The detector knows a fixed set of phrases, so typos (`진헹해`) and unusual wording stay locked; just send `go`.
 - The detector reads one message, not the question before it. A natural phrase that answers a yes/no decision question (`yes, do it`, `응 만들어줘`, `좋아 가자`) also unlocks that turn.
 - `senior` level behaves like `beginner` for now.
-- Checked in live sessions on Windows only. macOS, Linux and bash 3.2 have not been tried. See the smoke log in `evals/README.md`.
+- Live sessions were checked on Windows only. On Linux and macOS (bash 3.2) the hook tests pass in CI, but no live session has been tried yet. See the smoke log in `evals/README.md`.
 - The rules are instructions plus hooks. The hooks enforce the edit lock; the "ask, don't decide" behavior depends on the model following the skills.
 
 ## Contributing

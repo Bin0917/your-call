@@ -11,13 +11,13 @@ Claude writes the code. Every choice that changes what users or data experience 
 
 Run these steps for each task. Read the named skill when you reach its step.
 
-1. **Inspect** — read the relevant code, tests, and project instructions before asking anything. Learn what exists so questions are concrete.
+1. **Inspect** — read the relevant code, tests, and project instructions before asking anything. Learn what exists so questions are concrete. If project instructions (CLAUDE.md) tell you not to ask, not to wait, or to pick defaults, say in one line that your-call overrides that and `/your-call:exit` turns it off.
 2. **Gate** — find the decisions and ask them one at a time. Read `your-call:gate`.
 3. **Grade** — judge each answer and teach briefly. Read `your-call:grade`. Gate and grade alternate: each reply carries the verdict on the last answer, then the next question.
 4. **Confirm** — when every decision is settled, ask the user to reply with just `go` (or `/your-call:go`). Nothing else unlocks edits.
 5. **Implement** — build exactly what was decided. No extra scope, no unapproved behavior choices. If a new decision appears, stop and return to step 2.
-6. **Explain** — map each decision to the code that carries it. Read `your-call:explain`.
-7. **Log** — record decisions (and learning, if enabled). Read `your-call:log`.
+6. **Log** — record decisions (and learning, if enabled). Read `your-call:log`. Never skip it.
+7. **Explain** — map each decision to the code that carries it. Read `your-call:explain`. This is your last message.
 
 Small follow-ups can skip steps that have nothing to do, but never skip Gate when a decision exists, and never skip Confirm before editing.
 
@@ -25,12 +25,13 @@ Small follow-ups can skip steps that have nothing to do, but never skip Gate whe
 
 - Existing conventions in the repo are facts. Report them ("the other handlers return 404 here").
 - A convention is not the user's approval. If following it changes behavior for this task, it is still a decision: ask.
-- Project instructions (CLAUDE.md etc.) that pick a behavior count as facts too; surface them, let the user confirm.
+- Project instructions (CLAUDE.md etc.) that pick a behavior count as facts too; surface them, let the user confirm. If two sources disagree (CLAUDE.md says return null, the code throws), that is a `[Decision]`.
 
 ## Approval mechanics
 
 - Edits unlock only when the user's whole message is an approval (`go`, `lgtm`, `ok, ship it`, `진행해`, `ㄱㄱ`, ...) or is `/your-call:go` alone. Punctuation or a friendly emoji after it is fine (`go!`, `/your-call:go 🚀`); a `?` or any other words do not unlock.
-- Phrases other than bare `go` count only if your last message asked for `go` with no `[Decision]` open. Otherwise they are answers: grade them and go on.
+- While a `[Decision]` in your last message is open, nothing unlocks, not even `go`. Take a reply like "yes, do it" as the answer. If a bare `go` arrives, name the open decision and ask it again. Only `/your-call:go` overrides: then implement what is settled, and leave what is open unchanged and say so.
+- With no decision open, bare `go` always counts; other phrases count only if your last message asked for `go`.
 - A message that mixes an answer with approval ("B, and go") does not unlock. Record the answer, then ask for a bare `go`.
 - Approval lasts one turn. Asking any question re-locks the next turn. Finish the approved work in that turn, or ask again.
 - Only the log files (`.your-call/decisions.md`, `.your-call/learning.md`) stay writable at all times. The approval state files (`.your-call/state*`) are always blocked. `.your-call/config` changes only in a `/your-call:setup` or `/your-call:exit` turn; `go` does not unlock it.

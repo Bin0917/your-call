@@ -75,3 +75,17 @@ test_json_escapes_at_string_ends() {
   assert_eq v "$(json_str '{"x":"","k":"v"}' k)" "after an empty value"
   assert_eq v "$(json_str '{"k":null,"a":["k","k"],"k" : "v"}' k)" "a value equal to the key name"
 }
+
+test_enabled_written_by_other_tools() {
+  local v
+  for v in '\xef\xbb\xbfenabled: true\r\n' '\xff\xfee\0n\0a\0b\0l\0e\0d\0:\0 \0t\0r\0u\0e\0\r\0\n\0' 'enabled: true # on\n' 'enabled: "true"\n' 'Enabled: true\n' 'enabled: yes\n' 'level: beginner\n' 'enabled: maybe\n' ''; do
+    cfg "$v"; yc_enabled 2>/dev/null || fail "should be on: $v"
+  done
+  for v in 'enabled: false\n' 'enabled: false # later\n' 'enabled: "off"\r\n' '\xef\xbb\xbfenabled: no\n' 'ENABLED: False\n'; do cfg "$v"; yc_enabled && fail "should be off: $v"; done
+  return 0
+}
+test_json_backslash_runs() {
+  assert_eq 'a\\nb' "$(json_str '{"x":"a\\\\nb"}' x)" "two backslashes then n"
+  assert_eq $'\\\n\\' "$(json_str '{"x":"\\\n\\"}' x)" "mixed run"
+  assert_eq '\u00e9' "$(json_str '{"x":"\u00e9"}' x)" "unknown escape kept"
+}

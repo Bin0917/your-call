@@ -2,7 +2,7 @@
 . "$ROOT/hooks/lib.sh" 2>/dev/null || true
 
 REMINDER='your-call is ON: never decide behavior yourself; ask, don'"'"'t recommend; follow the your-call skill. Edits are blocked until the user replies "go".'
-APPROVAL='your-call: the user approved implementation for THIS turn only. Implement only the agreed decisions, then finish with your-call:explain and your-call:log.'
+APPROVAL='your-call: the user approved implementation for THIS turn only. Implement only the agreed decisions, then record them with your-call:log and end with the your-call:explain block.'
 
 on() { mkdir -p "$CLAUDE_PROJECT_DIR/.your-call"; printf 'enabled: true\n' > "$CLAUDE_PROJECT_DIR/.your-call/config"; }
 ss() { printf '{"hook_event_name":"SessionStart"}' | bash "$ROOT/hooks/inject.sh" session-start; }
@@ -128,19 +128,29 @@ test_natural_approval_needs_the_ask() {
   done
   spr B '진행해'; assert_eq false "$(appr B)" "nothing asked in this session"
 }
-test_plain_go_always_approves() {
+test_plain_go_needs_settled_decisions() {
   on; local p
-  for p in go 'Go!' '`go`' 'ＧＯ' '/your-call:go' '/your-call:go 🚀'; do stp A "$OPEN"; spr A "$p"; assert_eq true "$(appr A)" "[$p]"; done
+  for p in go 'Go!' '`go`' 'ＧＯ'; do
+    stp A "$OPEN"; spr A "$p"; assert_eq false "$(appr A)" "[$p] with a decision open"
+    stp A "Done looking."; spr A "$p"; assert_eq true "$(appr A)" "[$p] with none open"
+    spr N "$p"; assert_eq true "$(appr N)" "[$p] in a new session"
+  done
+  for p in '/your-call:go' '/your-call:go 🚀'; do stp A "$OPEN"; spr A "$p"; assert_eq true "$(appr A)" "[$p] overrides"; done
+  stp A "$OPEN"; assert_contains "$(printf '{"session_id":"A","prompt":"go"}' | bash "$ROOT/hooks/inject.sh" prompt)" "still open" "Claude is told why"
   for p in 'go go' 'ok go' 'go ahead' 'go?' '/your-call:go now'; do stp A "$OPEN"; spr A "$p"; assert_eq false "$(appr A)" "[$p]"; done
 }
 test_what_counts_as_the_ask() {
   on; local m
   for m in "$ASK" '구현하려면 `go`라고 답해 주세요.' 'Reply \"go\" to implement.' 'Reply **go** to implement.' 'Send `/your-call:go`.' \
+    'Reply `Go`.' 'Reply `go ahead` when ready.' 'Reply go to implement.' 'Reply with: go' '구현하려면 go라고 답해 주세요.' '「go」と返信してください' \
+    '```toml\n[server]\nport = 1\n```\nReply `go`.' '[1] see the docs\nReply `go`.' '[server]\nReply `go`.' \
     '- [x] done\n- [ ] todo\nReply `go`.' '[orders.js](orders.js) changes.\nReply `go`.'; do
-    stp A "$m"; spr A '진행해'; assert_eq true "$(appr A)" "asks: $m"
+    spr A x; stp A "$m"; spr A '진행해'; assert_eq true "$(appr A)" "asks: $m"
   done
   for m in "$OPEN" "$OPEN"'\nThen reply `go`.' '[결정] 취소하면?\n지금: 없음\n그다음 `go`' '**[Decision 2]** Which?\nReply `go` later.' '- [Decision] Which? `go`' \
-    'Two ways to go. Which one?' 'Use `golang`?' '' 'I added it.'; do
+    '1. [Decision] Twice?\nReply `go`' '❓ [Decision] Twice?\n`go`' '| [Decision] | Twice? |\n`go`' 'So: [Decision] Twice? `go`' '[Decision]\nTwice?\n`go`' \
+    '```\n[Decision] Twice?\n```\n`go`' '[Décision] Deux fois ?\n`go`' '[Scelta] Due volte?\n`go`' '(2) [결정] 두 번?\n`go`' \
+    'Two ways to go. Which one?' 'Where does this go?' 'Use `golang`?' '' 'I added it.'; do
     stp A "$m"; spr A '진행해'; assert_eq false "$(appr A)" "does not ask: $m"
   done
 }
@@ -155,15 +165,56 @@ test_the_ask_across_session_events() {
   for s in clear startup; do stp A "$ASK"; sst A "$s"; spr A '진행해'; assert_eq false "$(appr A)" "ask gone after $s"; done
 }
 test_stop_changes_only_the_ask() {
-  on; spr A go; assert_eq "" "$(stp A "$OPEN")" "silent"; assert_eq true "$(appr A)" "approval kept for background work"
-  stp A "$ASK"; assert_eq true "$(appr A)" "still"
+  on; spr A go; assert_eq "" "$(stp A "$ASK")" "silent"
   stp C "$ASK"; assert_eq false "$(appr C)" "never grants"
   stp A "$ASK"; printf '{"session_id":"A","last_assistant_message":"Reply `go`' | bash "$ROOT/hooks/inject.sh" stop; spr A '진행해'; assert_eq false "$(appr A)" "truncated input"
   printf '{"last_assistant_message":"Reply `go`"}' | bash "$ROOT/hooks/inject.sh" stop; assert_eq 0 "$?" "no session"; assert_file_absent .your-call/state
 }
 test_stop_disabled_silent() { assert_eq "" "$(stp A "$ASK")" "stdout"; assert_file_absent .your-call; }
 test_unasked_approval_is_explained() {
-  on; stp A "$OPEN"
+  on; stp A "Done looking."
   assert_contains "$(printf '{"session_id":"A","prompt":"응 만들어줘"}' | bash "$ROOT/hooks/inject.sh" prompt)" "did not ask for" "told why"
+  stp A "$OPEN"
+  assert_contains "$(printf '{"session_id":"A","prompt":"응 만들어줘"}' | bash "$ROOT/hooks/inject.sh" prompt)" "still open" "told why"
   case "$(printf '{"session_id":"A","prompt":"B please"}' | bash "$ROOT/hooks/inject.sh" prompt)" in *"did not ask for"*) fail "only for approval-like replies" ;; esac
+}
+
+# Approval ends with the turn, except while background work started in it is still running.
+sbg() { printf '{"session_id":"%s","last_assistant_message":"%s","background_tasks":[ {"id":"b1"} ]}' "$1" "$2" | bash "$ROOT/hooks/inject.sh" stop; }
+NOTE='<task-notification>\n<status>completed</status>\n</task-notification>'
+test_approval_ends_with_the_turn() {
+  on; spr A go; stp A 'Implemented.'; assert_eq false "$(appr A)" "after Stop"
+  spr A "$NOTE"; assert_eq false "$(appr A)" "a late notification does not bring it back"
+  spr A go; sbg A 'Tests are running.'; assert_eq true "$(appr A)" "work still running"
+  spr A "$NOTE"; assert_eq true "$(appr A)" "its notification"; stp A 'All done.'; assert_eq false "$(appr A)" "then it ends"
+  spr A go; sbg A "$OPEN"; assert_eq false "$(appr A)" "a new decision ends it"
+  spr A '/your-call:setup'; stp A 'Level?'; assert_eq false "$(YC_SID=A; yc_state_key config_ok)" "config_ok ends too"
+  spr A go; printf '{"session_id":"A","last_assistant_message":"\\"background_tasks\\":[1]"}' | bash "$ROOT/hooks/inject.sh" stop; assert_eq false "$(appr A)" "text that quotes the field"
+}
+test_notification_keeps_the_ask() {
+  on; stp A "$ASK"; spr A "$NOTE"; stp A 'Build finished OK.'; spr A 'yes, do it'; assert_eq true "$(appr A)" "ask still stands"
+  stp A "$OPEN"; spr A "$NOTE"; stp A 'Build finished OK.'; spr A go; assert_eq false "$(appr A)" "open decision still stands"
+  stp A "$ASK"; spr A "$NOTE"; stp A "$OPEN"; spr A 'yes, do it'; assert_eq false "$(appr A)" "a newer decision wins"
+  stp A "$ASK"; spr A 'thanks for the summary'; stp A 'Welcome.'; spr A 'yes, do it'; assert_eq false "$(appr A)" "only notifications keep it"
+}
+test_near_miss_gets_a_hint() {
+  on; stp A "$ASK"; assert_contains "$(printf '{"session_id":"A","prompt":"go ahead then mate"}' | bash "$ROOT/hooks/inject.sh" prompt)" "exactly" "hint"
+  assert_eq "$REMINDER" "$(printf '{"session_id":"A","prompt":"where does this go?"}' | bash "$ROOT/hooks/inject.sh" prompt)" "not for questions"
+}
+test_unreadable_config_warns() {
+  mkdir -p .your-call; echo 'level: beginner' > .your-call/config
+  assert_contains "$(ss)" "has no readable" "warning"; on; assert_eq "$(cat "$ROOT/hooks/core.md")" "$(ss)" "no warning when fine"
+}
+test_huge_input_is_quick() {
+  on; local big s=$SECONDS; big="$(awk 'BEGIN{for(i=0;i<16000;i++)printf "  \\\"key%d\\\": \\\"value\\\",\\n",i}')"
+  spr A "$big"; stp A "$big"'Reply `go` to implement.'; [ $((SECONDS - s)) -le 8 ] || fail "took $((SECONDS - s))s"
+  spr A '진행해'; assert_eq true "$(appr A)" "the end of a long message counts"
+}
+test_report_after_approval_is_not_an_ask() {
+  on; spr A go; stp A 'Done. I listed it before `go`.'; spr A 'yes, do it'; assert_eq false "$(appr A)" "report"
+  spr A go; stp A 'Done. I listed it before `go`.'; spr A go; assert_eq true "$(appr A)" "bare go still works"
+}
+test_forced_approval_names_the_open_decision() {
+  on; stp A "$OPEN"; assert_contains "$(printf '{"session_id":"A","prompt":"/your-call:go"}' | bash "$ROOT/hooks/inject.sh" prompt)" "forced approval" "told"
+  case "$(printf '{"session_id":"A","prompt":"/your-call:go"}' | bash "$ROOT/hooks/inject.sh" prompt)" in *"forced approval"*) fail "nothing open now" ;; esac
 }

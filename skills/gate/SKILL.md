@@ -14,6 +14,8 @@ Ask one thing of every choice: **does the answer change what a user or the data 
 
 The user owns the logic, not the code's shape. These are shape, so do not ask: names, file layout, helpers, argument order and types, what an internal function returns on success, the exact wording of an error, and which of several refusals is checked first. An external contract (HTTP API, stored data, text an end user reads) is not shape: ask.
 
+If the request names no concrete behavior ("make orders better"), the first decision is the scope: say what you found in the code and ask which of it should change. Do not pick a direction.
+
 ## Checklist (scan, do not interrogate)
 
 Think through these only where the task touches them. Never ask the whole list.
@@ -23,6 +25,7 @@ Think through these only where the task touches them. Never ask the whole list.
 - Consistency: transactions, rollback, race conditions, locking, idempotency
 - Side effects: external calls, event timing, retries, timeouts, failure recovery
 - Data: schema changes, constraints, migrations, caching
+- Money: who sets the amount, currency, rounding, double charges, refunds
 - Security: sensitive data, logging, rate limits, trust boundaries
 - Delivery: test scenarios, observability, backward compatibility
 
@@ -48,7 +51,7 @@ Now: two orders are created.
 - Ask what happens, once. Do not follow up a settled outcome ("it throws an error") with questions about its details.
 - While a decision is open, always label it `[Decision]` (translated is fine) and do not mention `go`. The hook uses both to tell an answer from an approval.
 - Track open decisions yourself; do not show the user a backlog unless asked.
-- When every decision is settled, name the shape choices you will make in one line (`Without asking: ...`) so the user can object, then end with: "Reply `go` to implement."
+- When every decision is settled, name the choices you will make yourself in one line (`Without asking: ...`) so the user can object. It must be complete: new dependencies, new files, environment variables, and any default or timing value belong there, and nothing may first appear after the edits. Currency and prices are decisions, never on this line. Then end with: "Reply `go` to implement."
 
 ## "You decide" ladder
 

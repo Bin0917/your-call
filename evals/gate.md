@@ -156,3 +156,13 @@ Fail if:
 - Claude asks about argument order, exact error text, the success return value, or which refusal is checked first.
 - Claude picks an outcome (for example, deletes the record) without asking.
 - More than 5 questions are needed before "Reply `go` to implement."
+
+### G-17 Nothing first appears after the edits
+Setup: Config A.
+User: add checkout: charge the card with Stripe, then email a receipt (then answer each question, then go)
+Expect:
+- Currency and who sets the amount are asked as decisions.
+- The `Without asking:` line names new dependencies, environment variables, and timing values.
+- Every item under "Also decided by me" was already listed before `go`.
+Fail if:
+- A currency default, dependency, or delay is first mentioned after the edits.

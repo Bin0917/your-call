@@ -1,11 +1,11 @@
 ---
 name: log
-description: Use only while your-call is ON, after explain. Appends each settled decision to .your-call/decisions.md and, when learning_log is true, verdicts and concepts to .your-call/learning.md.
+description: Use only while your-call is ON, right after implementing and before explain. Appends each settled decision to .your-call/decisions.md and, when learning_log is true, verdicts and concepts to .your-call/learning.md.
 ---
 
 # log
 
-Run after `your-call:explain`. Write in English, whatever language the conversation uses.
+Run after implementing, before `your-call:explain`. Write in English, whatever language the conversation uses.
 
 ## Rules
 
@@ -29,7 +29,7 @@ Code: src/orders.ts:42
 - Heading: date, ` — `, a short title for the decision.
 - `Decision:` what was chosen, in plain words.
 - `By:` `user`, or `delegated` if it came from the "you decide" ladder.
-- `Code:` the same `file:line` values explain reported (comma-separated), or `no change`.
+- `Code:` the `file:line` that carries it, read from the file, the same values explain will show (comma-separated), or `no change`.
 
 ## learning.md (only if `learning_log: true`)
 
@@ -48,4 +48,4 @@ Path: `.your-call/learning.md`. One line per graded decision:
 
 ## Finish
 
-Say in one line which files were updated. Do not show their contents.
+Go straight on to `your-call:explain`; it is the last message. Do not report the log separately.

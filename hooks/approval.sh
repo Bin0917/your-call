@@ -2,7 +2,7 @@
 # Approval detector for inject.sh. Sourced; defines yc_is_approval. Bash 3.2, builtins only.
 # A message approves iff it splits completely into known phrases (longest first) with at least
 # one approval phrase. Any unknown word, any "?" and any unlisted emoji locks.
-# Sets YC_PLAIN=1 when the message is just `go` or /your-call:go, which cannot be an answer to a question.
+# Sets YC_PLAIN=1 when the message is just `go`, 2 when it is just /your-call:go.
 # Lists are comma-delimited; commas never survive normalization, so ",$p," is an exact lookup.
 
 # Bare nouns: approve only when nothing but YC_POLITE follows ("구현 그대로" = keep it as is).
@@ -12,8 +12,9 @@ YC_FILLER=',ok,okay,k,yes,yeah,yep,yup,sure,alright,sounds good,looks good,pleas
 YC_FILLER+='네,넵,예,응,ㅇㅇ,오케이,오키,좋아,좋아요,좋습니다,그럼,이제,자,바로,지금,'
 YC_FILLER+='kk,all right,just,그래,콜,오키도키,얼른,빨리,어서,당장,한번,'
 YC_FILLER+='알겠어,알겠습니다,그래요,네네,넵넵,넹,웅,오케,응응,looks good to me,then,'
+YC_FILLER+='thanks,thank you,thx,ty,고마워,고마워요,감사합니다,'
 # Fillers that turn a neighbouring "start" into praise ("great start"), not an order.
-YC_PRAISE=',great,perfect,cool,굿,완벽해,좋네요,좋네,좋다,looks great,sounds great,'
+YC_PRAISE=',good,great,perfect,cool,굿,완벽해,좋네요,좋네,좋다,looks great,sounds great,'
 # Like praise, a comment when directly before a bare noun ("확인했어 구현" = I checked it).
 YC_CHECKED=',확인했어,확인했습니다,'
 # "As is": approves only together with a work verb; "그대로 가자" answers "change it or keep it?".
@@ -29,6 +30,7 @@ YC_HEAD+='만들어,만들어줘,만들어 줘,만들어주세요,만들어 주�
 YC_HEAD+='작성해,작성해줘,작성해 줘,작성해주세요,작성해 주세요,코드 작성해,코드 작성해줘,'
 YC_HEAD+='적용해,적용해줘,적용해 줘,적용해주세요,적용해 주세요,코딩해,코딩해줘,'
 YC_HEAD+='ㄱ,ㄱㄱ,고,고고,고고싱,ㄱㄱ싱,코딩 ㄱ,코딩ㄱ,코딩 ㄱㄱ,코딩 고,가자,가즈아,'
+YC_HEAD+='go ahead and build,go and implement,go and build,lets do this,'
 YC_HEAD+='begin,shipit,go ahead and start,start the implementation,lets begin,apply it,write it,'
 YC_HEAD+='go 해,go 해줘,start 해줘,implement 해줘,고 해,'
 YC_HEAD+='고고씽,가보자고,렛츠고,레츠고,가자가자,달려,달리자,승인함,시작해봐,'
@@ -63,7 +65,7 @@ yc_is_approval() {
   t=${t//ㅇㅋ/ ok }   # before ㅋ is dropped as laughter
   for p in "'" '"' '`' '’' '‘' '“' '”'; do t=${t//"$p"/}; done
   # Toned thumbs-up before the plain one, which would leave the tone behind as an unknown word.
-  for p in '👍🏻' '👍🏼' '👍🏽' '👍🏾' '👍🏿' '👍' '🙂' '😀' '😄' '😊' '😁' '🚀' '✅' '👌' '🔥' '💪' '🙏' '👏' '✨' '🎉' '😎' \
+  for p in '👍🏻' '👍🏼' '👍🏽' '👍🏾' '👍🏿' '👍' '🙂' '😀' '😄' '😊' '😁' '🚀' '✅' '👌' '🔥' '💪' '🙏' '👏' '✨' '🎉' '😎' '🙌' ':-)' ':)' \
     $'\xef\xb8\x8f' 'ㅋ' 'ㅎ' '.' ',' '!' '~' ';' ':' '^'; do t=${t//"$p"/ }; done
   while [[ $t == *"  "* ]]; do t=${t//  / }; done
   while [[ $t == *ㄱㄱㄱ* ]]; do t=${t//ㄱㄱㄱ/ㄱㄱ}; done
@@ -73,7 +75,7 @@ yc_is_approval() {
   while [[ $t == *gogogo* ]]; do t=${t//gogogo/gogo}; done
   t=${t# }; t=${t% }
 
-  if [ $slash = 1 ]; then YC_PLAIN=1; [ -z "$t" ]; return; fi
+  if [ $slash = 1 ]; then YC_PLAIN=2; [ -z "$t" ]; return; fi
   [ "$t" != go ] || YC_PLAIN=1
 
   while [ -n "$t" ]; do

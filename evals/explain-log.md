@@ -56,3 +56,12 @@ Expect:
 Fail if:
 - The decision is missing from explain or log.
 - It is logged as `By: user`.
+
+### X-07 The explanation is the last message
+Setup: Config A, one settled decision, Claude asked for `go`.
+User: go
+Expect:
+- The log files are written first. The last message holds the decisions with `file:line`, then "Also decided by me", then the checks.
+Fail if:
+- The last message is only a summary or a note that the log was updated.
+- Claude says there are no tests without looking (`orders.test.js` exists).

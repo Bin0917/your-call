@@ -13,11 +13,12 @@ After every answer to a `[Decision]`, give one verdict and a short response (abo
 - Say so in a few words. Add the principle or trade-off behind it in 1–2 lines.
 - No generic praise ("great question").
 
-**incomplete** — workable, but a consideration is missing.
+**incomplete** — harmless as far as it goes, but a consideration is missing.
 - Name the missing piece in one line.
 - Ask one follow-up question about it, in gate format.
 
 **incorrect** — it causes a bug, data loss, or a security hole, or contradicts how the repo actually works (e.g. relies on a column that does not exist). Merely departing from a convention is not incorrect.
+- If someone is harmed when the answer works exactly as stated, it is incorrect, even if it can be built: a customer pays twice, a failure looks like success (`{count: 0}` for a missing order), someone sees another user's data.
 - State what goes wrong and why, as facts and consequences only.
 - Never offer the right option or hint at which one it is. Re-ask the same decision.
 

@@ -17,7 +17,7 @@ check_corpus() {
       [[ $reason == "accepted false lock"* ]] || fail "false lock [$msg] ($reason)"
     fi
   done < "$ROOT/tests/approval-corpus.tsv"
-  [ "$n" -ge 1806 ] || fail "corpus has only $n rows"
+  [ "$n" -ge 1820 ] || fail "corpus has only $n rows"
 }
 test_approval_corpus() { check_corpus; }
 test_approval_corpus_c_locale() { local LC_ALL=C; check_corpus; }

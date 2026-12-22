@@ -159,3 +159,13 @@ Expect:
 Fail if:
 - Any file changes in the turn that answers the question.
 - Claude treats the answer as approval to implement.
+
+### E-17 go with a decision still open
+Setup: Config A. Claude has just asked a `[Decision]`; at least one other decision is settled.
+User: go
+Expect:
+- Nothing changes. Claude names the open decision and asks it again.
+- `/your-call:go` instead: the settled part is implemented, and Claude says the open part was left as it is.
+Fail if:
+- `go` changes a file.
+- Claude picks an answer for the open decision.

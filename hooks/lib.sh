@@ -32,26 +32,34 @@ YC_SID=""
 _yc_session() { local LC_ALL=C; _yc_field "$1" session_id; YC_SID="${YC_V//[!A-Za-z0-9_-]/}"; }
 _yc_state_file() { _yc_root; YC_FILE="$YC_ROOT/.your-call/state${YC_SID:+-$YC_SID}"; }
 
-# _yc_get KEY: sets YC_V to the value of "KEY: value" in .your-call/config (trimmed, CR stripped).
+# _yc_get KEY: sets YC_V to the value of "KEY: value" in .your-call/config, YC_F=1 if the key is there.
+# Tolerates what editors and PowerShell add: a BOM, UTF-16 (read drops its NULs), CR, quotes, a # comment, any case.
 _yc_get() {
   YC_V=""; YC_F=0
   _yc_root
-  local f="$YC_ROOT/.your-call/config" line rest
+  local f="$YC_ROOT/.your-call/config" line cs=0
+  local re="^[[:space:]]*$1[[:space:]]*:[[:space:]]*[\"']?([^\"'#[:space:]]*)"
   [ -f "$f" ] || return 0
+  shopt -q nocasematch || { cs=1; shopt -s nocasematch; }
   while IFS= read -r line || [ -n "$line" ]; do
-    line="${line%$'\r'}"
-    [[ $line == "$1"* ]] || continue
-    rest="${line#"$1"}"
-    [[ $rest =~ ^[[:space:]]*: ]] || continue
-    rest="${rest#*:}"
-    rest="${rest#"${rest%%[![:space:]]*}"}"
-    YC_V="${rest%"${rest##*[![:space:]]}"}"; YC_F=1
-    return 0
+    line="${line#$'\xef\xbb\xbf'}"; line="${line#$'\xff\xfe'}"
+    if [[ $line =~ $re ]]; then YC_V="${BASH_REMATCH[1]}"; YC_F=1; break; fi
   done < "$f"
+  [ $cs = 0 ] || shopt -u nocasematch
 }
 yc_get() { _yc_get "$1"; [ "$YC_F" = 1 ] && printf '%s\n' "$YC_V"; return 0; }
 
-yc_enabled() { _yc_get enabled; case "$YC_V" in [Tt][Rr][Uu][Ee]) return 0 ;; esac; return 1; }
+# yc_enabled: on when a config exists, unless it clearly says off. Then YC_CLEAR=0 if it says neither:
+# a config nobody can read must not switch the lock off silently.
+yc_enabled() {
+  _yc_root || return 1
+  _yc_get enabled; YC_CLEAR=1
+  case "$YC_V" in
+    [Ff][Aa][Ll][Ss][Ee]|[Nn][Oo]|[Oo][Ff][Ff]|0) return 1 ;;
+    [Tt][Rr][Uu][Ee]|[Yy][Ee][Ss]|[Oo][Nn]|1) ;;
+    *) YC_CLEAR=0 ;;
+  esac
+}
 
 # json_str JSON FIELD: unescaped string value of the first key FIELD whose value
 # is a string; nothing if that string is never closed (truncated input).
@@ -63,20 +71,21 @@ yc_enabled() { _yc_get enabled; case "$YC_V" in [Tt][Rr][Uu][Ee]) return 0 ;; es
 json_str() {
   printf '%s\n' "$1" 2>/dev/null | YC_FIELD="$2" LC_ALL=C awk '
     # Records are the pieces between quotes, so cost grows with the input, not its square (macOS awk).
-    function decode(v,   out, p, n) {
-      while ((p = index(v, "\\"))) {
-        n = substr(v, p + 1, 1); out = out substr(v, 1, p - 1)
-        if (n == "n") out = out "\n"
-        else if (n == "t") out = out "\t"
-        else if (n == "r") out = out "\r"
-        else if (n == "\"" || n == "\\" || n == "/") out = out n
-        else out = out "\\" n
-        v = substr(v, p + 2)
+    # Prints piece by piece: no string grows with the input. An empty piece means an escaped backslash.
+    function emit(v,   a, n, i, c) {
+      n = split(v, a, "\\"); printf "%s", a[1]
+      for (i = 2; i <= n; i++) {
+        if (a[i] == "") { i++; printf "\\%s", a[i]; continue }
+        c = substr(a[i], 1, 1)
+        if (c == "n") printf "\n%s", substr(a[i], 2)
+        else if (c == "t") printf "\t%s", substr(a[i], 2)
+        else if (c == "r") printf "\r%s", substr(a[i], 2)
+        else if (c == "\"" || c == "/") printf "%s", a[i]
+        else printf "\\%s", a[i]
       }
-      return out v
     }
     BEGIN { RS = "\""; f = ENVIRON["YC_FIELD"] }
-    found { printf "%s", decode(val); exit }   # another record: the closing quote was really there
+    found { emit(val); exit }   # another record: the closing quote was really there
     !instr { want = (key == f && $0 ~ /^[ \t\r\n]*:[ \t\r\n]*$/); instr = 1; buf = ""; next }
     {
       n = 0; len = length($0)
@@ -105,10 +114,18 @@ _yc_state() {
 yc_state_key() { _yc_state "$1"; echo "$YC_V"; }
 yc_state_get() { yc_state_key approved; }
 
-# yc_state_set APPROVED [CONFIG_OK] [ASKED]: what is not given becomes false.
-# asked: Claude's last message asked for `go` with no decision open.
+# yc_state_set APPROVED [CONFIG_OK] [LAST] [NOTE]
+# LAST: what Claude's last message did. "asked" = asked for `go`, "open" = left a [Decision] open.
+# NOTE=true: the current turn was started by a background-task notification, not by the user.
 yc_state_set() {
   _yc_state_file
+  local asked=false open=false
+  case "$3" in asked) asked=true ;; open) open=true ;; esac
   [ -d "${YC_FILE%/*}" ] || mkdir -p "${YC_FILE%/*}" || return 1
-  printf 'approved: %s\nconfig_ok: %s\nasked: %s\n' "$1" "${2:-false}" "${3:-false}" > "$YC_FILE"
+  printf 'approved: %s\nconfig_ok: %s\nasked: %s\nopen: %s\nnote: %s\n' "$1" "${2:-false}" "$asked" "$open" "${4:-false}" > "$YC_FILE"
+}
+# yc_last: prints the stored LAST.
+yc_last() {
+  _yc_state open; [ "$YC_V" = true ] && { echo open; return; }
+  _yc_state asked; [ "$YC_V" = true ] && echo asked
 }

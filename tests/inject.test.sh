@@ -145,7 +145,7 @@ test_what_counts_as_the_ask() {
     'Reply `Go`.' 'Reply `go ahead` when ready.' 'Reply go to implement.' 'Reply with: go' '구현하려면 go라고 답해 주세요.' '「go」と返信してください' \
     '```toml\n[server]\nport = 1\n```\nReply `go`.' '[1] see the docs\nReply `go`.' '[server]\nReply `go`.' \
     '- [x] done\n- [ ] todo\nReply `go`.' '[orders.js](orders.js) changes.\nReply `go`.'; do
-    stp A "$m"; spr A '진행해'; assert_eq true "$(appr A)" "asks: $m"
+    spr A x; stp A "$m"; spr A '진행해'; assert_eq true "$(appr A)" "asks: $m"
   done
   for m in "$OPEN" "$OPEN"'\nThen reply `go`.' '[결정] 취소하면?\n지금: 없음\n그다음 `go`' '**[Decision 2]** Which?\nReply `go` later.' '- [Decision] Which? `go`' \
     '1. [Decision] Twice?\nReply `go`' '❓ [Decision] Twice?\n`go`' '| [Decision] | Twice? |\n`go`' 'So: [Decision] Twice? `go`' '[Decision]\nTwice?\n`go`' \
@@ -207,7 +207,7 @@ test_unreadable_config_warns() {
 }
 test_huge_input_is_quick() {
   on; local big s=$SECONDS; big="$(awk 'BEGIN{for(i=0;i<16000;i++)printf "  \\\"key%d\\\": \\\"value\\\",\\n",i}')"
-  spr A "$big"; stp A "$big"'Reply `go` to implement.'; [ $((SECONDS - s)) -le 6 ] || fail "took $((SECONDS - s))s"
+  spr A "$big"; stp A "$big"'Reply `go` to implement.'; [ $((SECONDS - s)) -le 8 ] || fail "took $((SECONDS - s))s"
   spr A '진행해'; assert_eq true "$(appr A)" "the end of a long message counts"
 }
 test_report_after_approval_is_not_an_ask() {

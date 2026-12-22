@@ -88,7 +88,7 @@ case "$1" in
     fi
     last="$(yc_last)"
     lock   # first: if anything below dies, last turn's approval must not survive
-    p="$(json_str "$in" prompt)"
+    p="$(json_str "$in" prompt)"; p="${p:0:400}"   # longer than any approval; the rest does not matter here
     if . "$HERE/approval.sh" 2>/dev/null && yc_is_approval "$p"; then ok=true; else ok=false; fi
     # While a decision is open every approval is an answer, or too early; only the command overrides that.
     # Otherwise bare `go` counts at any time, other phrases ("진행해") once Claude has asked for it.

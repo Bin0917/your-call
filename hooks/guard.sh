@@ -158,7 +158,9 @@ case "$tool" in
     [ "$tool" = PowerShell ] && re='[0-9*]*>[[:space:]]*\$[Nn][Uu][Ll][Ll]'
     while [[ $cmd =~ $re ]]; do cmd="${cmd/"${BASH_REMATCH[0]}"/}"; done
     re='([[:space:]]-[A-Za-z]*)o[[:space:]]+/dev/null'   # curl -s -o /dev/null
-    [[ $cmd == *curl* && $cmd =~ $re ]] && cmd="${cmd/"${BASH_REMATCH[0]}"/"${BASH_REMATCH[1]}"}"
+    if [[ $cmd == *curl* && $cmd =~ $re ]]; then   # no quotes in the replacement: bash 3.2 would keep them
+      m="${BASH_REMATCH[0]}"; cmd="${cmd%%"$m"*}${BASH_REMATCH[1]}${cmd#*"$m"}"
+    fi
     writes=true
     if [ "$tool" != PowerShell ] && only_reads "$cmd"; then writes=false
     elif ! shell_writes "$cmd"; then writes=false; fi

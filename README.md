@@ -1,8 +1,8 @@
 # Claude writes the code. Logic? Your call.
 
 <p align="center">
-  <a href="https://github.com/Bin0917/your-call/blob/media/demo.mp4"><img src="https://raw.githubusercontent.com/Bin0917/your-call/media/demo.gif" alt="your-call demo: Claude asks a decision, grades the answer, blocks edits, and unlocks them when the user types go" width="760"></a><br>
-  <a href="https://github.com/Bin0917/your-call/blob/media/demo.mp4">🔊 Watch with sound (52s)</a>
+  <a href="https://bin0917.github.io/your-call/"><img src="https://raw.githubusercontent.com/Bin0917/your-call/media/demo.gif" alt="your-call demo: Claude asks a decision, grades the answer, blocks edits, and unlocks them when the user types go" width="760"></a><br>
+  <a href="https://bin0917.github.io/your-call/">🔊 Watch with sound (52s)</a>
 </p>
 
 `your-call` is a Claude Code plugin for people who let Claude write their code but want to stay the one who decides what it does.

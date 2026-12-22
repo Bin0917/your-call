@@ -35,6 +35,8 @@ Saying "you decide" is declined three times, with a hint on the second and third
 
 Your whole message must be an approval. It can combine approval phrases with words like `ok`, `please`, `네`, or `그럼`; case, punctuation, and friendly emoji are ignored. Any other word, a `?`, or a doubtful emoji keeps edits locked. Approval lasts one turn (automatic compaction or a finished background task does not end it) and counts only for the session you typed it in; other sessions in the same project keep their own lock.
 
+`go` and `/your-call:go` always work. Other phrases count only when Claude's last message asked for `go` and left no decision open. Otherwise `yes, do it` is an answer to its question, and edits stay locked.
+
 - Unlocks: `go`, `ok, go ahead`, `let's do it`, `start`, `lgtm 👍`, `진행해`, `네 구현해주세요`, `시작해`, `가자`, `ㄱㄱ`, `승인`, `/your-call:go`
 - Stays locked: `go?`, `ok`, `네`, `continue`, `계속해`, `B, and go`, `go but skip tests`, `구현 좋아요`, `그대로 가자`, `great start`, `/your-call:go now`
 
@@ -69,7 +71,7 @@ You answer, Claude grades it, asks anything still open, then waits for `go`.
 - `hooks/`: `SessionStart` and `SubagentStart` inject the core rules; `UserPromptSubmit` records whether this turn is approved; `PreToolUse` blocks `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, writing `Bash` and `Monitor` commands, and every `PowerShell` command until you approve, and `Agent`/`Task` delegation without a `[your-call decisions]` block at any time. Claude's own plan and memory files (`~/.claude/plans/`, `~/.claude/projects/*/memory/`) stay writable.
 - `skills/`: `your-call` (the method), `gate`, `grade`, `explain`, `log`, and the commands `setup`, `go`, `exit`.
 - `.your-call/` in your project: `config` (Claude may edit it only in a turn you start with `/your-call:setup` or `/your-call:exit`; `go` does not unlock it), `state-<session id>` (one approval file per session, managed by the hooks, deleted after about a week), `decisions.md`, and `learning.md` when the learning log is on.
-- `tests/`: shell unit tests for the hooks (`bash tests/run.sh`). `evals/`: 69 hand-run scenarios against a small fixture.
+- `tests/`: shell unit tests for the hooks (`bash tests/run.sh`). `evals/`: 70 hand-run scenarios against a small fixture.
 
 ## Known limits
 
@@ -80,7 +82,7 @@ You answer, Claude grades it, asks anything still open, then waits for `go`.
 - Shell commands that name `.your-call` and look like a write are blocked even in an approved turn, using the same heuristic, so `python -c` can still change the config or approval files. A command that hides the name (a variable, a wildcard) or never mentions it is not caught either: in an approved turn `git clean -fdx` deletes `.your-call/`, which turns the plugin off for the project.
 - Some reads are blocked by mistake because they name `.your-call` next to a write word, such as `npm ci && cat .your-call/decisions.md`, or a commit message that mentions `.your-call`.
 - Approval must be the whole message. "B, and go" records the answer but does not unlock; reply `go` or `/your-call:go` alone. The detector knows a fixed set of phrases, so typos (`진헹해`) and unusual wording stay locked; just send `go`.
-- The detector reads one message, not the question before it. A natural phrase that answers a yes/no decision question (`yes, do it`, `응 만들어줘`, `좋아 가자`) also unlocks that turn.
+- To tell an answer from an approval, the hook looks for `go` and a `[Decision]` label in Claude's last message. If Claude asks a question without the label and names `go` in the same message, a natural phrase (`yes, do it`, `응 만들어줘`) still unlocks that turn.
 - `senior` level behaves like `beginner` for now.
 - Live sessions were checked on Windows only. On Linux and macOS (bash 3.2) the hook tests pass in CI, but no live session has been tried yet. See the smoke log in `evals/README.md`.
 - The rules are instructions plus hooks. The hooks enforce the edit lock; the "ask, don't decide" behavior depends on the model following the skills.

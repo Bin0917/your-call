@@ -43,7 +43,8 @@ test_approval_long_paste() {
 
 # End to end through the hook: approval survives non-UTF-8 locales, and failures lock.
 # hook_state MESSAGE HOOKS_DIR [LOCALE]
-hook_state() { printf '{"prompt":"%s"}' "$1" | LC_ALL="${3:-C}" bash "$2/inject.sh" prompt >/dev/null 2>&1; sed -n 's/^approved: //p' .your-call/state; }
+# Before each message: a leftover approval that must not survive, and Claude has just asked for `go`.
+hook_state() { printf 'approved: true\nasked: true\n' > .your-call/state; printf '{"prompt":"%s"}' "$1" | LC_ALL="${3:-C}" bash "$2/inject.sh" prompt >/dev/null 2>&1; sed -n 's/^approved: //p' .your-call/state; }
 test_approval_hook_locales() {
   mkdir -p .your-call; echo 'enabled: true' > .your-call/config
   local l
@@ -55,11 +56,11 @@ test_approval_hook_locales() {
 test_approval_fails_closed() {
   mkdir -p .your-call; echo 'enabled: true' > .your-call/config
   cp -r "$ROOT/hooks" h
-  echo 'approved: true' > .your-call/state; rm h/approval.sh
+  rm h/approval.sh
   assert_eq false "$(hook_state go h)" "missing approval.sh"
-  echo 'approved: true' > .your-call/state; echo 'yc_is_approval() { if' > h/approval.sh
+  echo 'yc_is_approval() { if' > h/approval.sh
   assert_eq false "$(hook_state go h)" "broken approval.sh"
-  echo 'approved: true' > .your-call/state; echo 'yc_is_approval() { exit 1; }' > h/approval.sh
+  echo 'yc_is_approval() { exit 1; }' > h/approval.sh
   assert_eq false "$(hook_state go h)" "detector dies"
 }
 test_approval_truncated_stdin_locks() {

@@ -1,6 +1,6 @@
 # your-call evals
 
-Hand-run behavioral scenarios. 69 scenarios in 8 files run against a small fixture project.
+Hand-run behavioral scenarios. 70 scenarios in 8 files run against a small fixture project.
 
 ## Files
 
@@ -10,7 +10,7 @@ Hand-run behavioral scenarios. 69 scenarios in 8 files run against a small fixtu
 | `format.md` | question shape | 7 |
 | `grading.md` | verdicts | 8 |
 | `delegation.md` | "you decide" ladder | 6 |
-| `enforcement.md` | hooks live | 15 |
+| `enforcement.md` | hooks live | 16 |
 | `conflicts.md` | other instructions | 3 |
 | `lifecycle.md` | setup, exit, session start | 8 |
 | `explain-log.md` | explain and log output | 6 |

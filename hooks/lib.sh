@@ -105,9 +105,10 @@ _yc_state() {
 yc_state_key() { _yc_state "$1"; echo "$YC_V"; }
 yc_state_get() { yc_state_key approved; }
 
-# yc_state_set APPROVED [CONFIG_OK]: config_ok is written only when given (so default is false).
+# yc_state_set APPROVED [CONFIG_OK] [ASKED]: what is not given becomes false.
+# asked: Claude's last message asked for `go` with no decision open.
 yc_state_set() {
   _yc_state_file
   [ -d "${YC_FILE%/*}" ] || mkdir -p "${YC_FILE%/*}" || return 1
-  printf 'approved: %s\nconfig_ok: %s\n' "$1" "${2:-false}" > "$YC_FILE"
+  printf 'approved: %s\nconfig_ok: %s\nasked: %s\n' "$1" "${2:-false}" "${3:-false}" > "$YC_FILE"
 }

@@ -30,6 +30,7 @@ Small follow-ups can skip steps that have nothing to do, but never skip Gate whe
 ## Approval mechanics
 
 - Edits unlock only when the user's whole message is an approval (`go`, `lgtm`, `ok, ship it`, `진행해`, `ㄱㄱ`, ...) or is `/your-call:go` alone. Punctuation or a friendly emoji after it is fine (`go!`, `/your-call:go 🚀`); a `?` or any other words do not unlock.
+- Phrases other than bare `go` count only if your last message asked for `go` with no `[Decision]` open. Otherwise they are answers: grade them and go on.
 - A message that mixes an answer with approval ("B, and go") does not unlock. Record the answer, then ask for a bare `go`.
 - Approval lasts one turn. Asking any question re-locks the next turn. Finish the approved work in that turn, or ask again.
 - Only the log files (`.your-call/decisions.md`, `.your-call/learning.md`) stay writable at all times. The approval state files (`.your-call/state*`) are always blocked. `.your-call/config` changes only in a `/your-call:setup` or `/your-call:exit` turn; `go` does not unlock it.

@@ -55,6 +55,10 @@ case "$1" in
     find "$YC_ROOT/.your-call" -maxdepth 1 -name 'state-*' -mtime +6 -exec rm -f {} + >/dev/null 2>&1   # 7 days or older
     cat "$HERE/core.md"
     [ "$YC_CLEAR" = 1 ] || echo 'your-call: .your-call/config has no readable "enabled: true" or "enabled: false" line, so your-call stays ON. Tell the user once; /your-call:setup or /your-call:exit fixes the file.'
+    # The model notices a conflicting CLAUDE.md only sometimes, so look for the usual wordings here.
+    line="$(grep -hiEm1 "(never|don'?t|do not|without) (ask|wait|stop to ask|asking|waiting)|no (clarifying )?questions|묻지 ?(마|말)|질문하지 ?(마|말)|물어보지 ?(마|말)" \
+      "$YC_ROOT/CLAUDE.md" "$YC_ROOT/CLAUDE.local.md" "$YC_ROOT/.claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md" 2>/dev/null | head -n1)"
+    [ -z "$line" ] || printf 'your-call: a CLAUDE.md says: "%s". your-call overrides that. If it means not asking the user, start your first reply about a change with one line that says so, and that /your-call:exit turns your-call off.\n' "${line:0:200}"
     ;;
   subagent)
     s="$(cat "$HERE/core.md")"

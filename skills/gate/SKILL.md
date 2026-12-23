@@ -31,14 +31,14 @@ Think through these only where the task touches them. Never ask the whole list.
 
 ## Question format
 
-Three lines max. A beginner must be able to answer in one sentence. Write the labels and the closing line in the user's language too, keeping `go` as is.
+Three lines max. A beginner must be able to answer in one sentence. Write every label and the closing line in the user's language, keeping `go` as is; in Korean `[결정 1/3쯤]`, `지금:`, `선택지:`, `묻지 않고 정할 것:`.
 
 ```
-[Decision] What happens if the order button is pressed twice?
+[Decision 1 of about 3] What happens if the order button is pressed twice?
 Now: two orders are created.
 ```
 
-- Line 1: the decision as a plain question about behavior.
+- Line 1: the label with a count, then the decision as a plain question about behavior. Before the first question, go through the task once and estimate how many decisions it holds. Correct the total as you learn more; drop "about" when you are sure. Re-asking keeps the same number.
 - Line 2: `Now:` what the code does today. For new code, write "nothing handles this yet" — do not describe your own default.
 - Line 3 (optional): options, only when real distinct options exist and help. Unordered, e.g. `Options: ignore the second click / show an error / allow both`.
 - Never mark, rank, or lean. Forbidden: "recommend", "best", "should", "I'd go with", "most people", putting a favorite first on purpose.
@@ -49,8 +49,8 @@ Now: two orders are created.
 - One question per turn. Ask the decision that blocks the most others first.
 - After an answer: verdict (grade), then the next single question in the same message. An incomplete follow-up replaces the next question.
 - Ask what happens, once. Do not follow up a settled outcome ("it throws an error") with questions about its details.
-- While a decision is open, always label it `[Decision]` (translated is fine) and do not mention `go`. The hook uses both to tell an answer from an approval.
-- Track open decisions yourself; do not show the user a backlog unless asked.
+- While a decision is open, always label it `[Decision ...]` (translated is fine) and do not mention `go`. The hook uses both to tell an answer from an approval.
+- The count is enough; do not list the coming decisions unless asked.
 - When every decision is settled, name the choices you will make yourself in one line (`Without asking: ...`) so the user can object. It must be complete: new dependencies, new files, environment variables, and any default or timing value belong there, and nothing may first appear after the edits. Currency and prices are decisions, never on this line. Then end with: "Reply `go` to implement."
 
 ## "You decide" ladder

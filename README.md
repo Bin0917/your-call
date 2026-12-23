@@ -27,7 +27,7 @@ The hooks run `bash`, so on Windows you need Git Bash (it ships with Git for Win
 ## Use
 
 1. `/your-call:setup` in your project. It asks three things, one per turn: level (`beginner` / `senior`), learning log (on / off), and whether to turn on now. It writes `.your-call/config` and adds `.your-call/` to `.gitignore`. The folder goes in the git root (or the working directory outside git), and sessions started in a subdirectory use it too.
-2. Ask for a change as usual. Claude reads the code, then asks one `[Decision]` question at a time. Answer in a sentence.
+2. Ask for a change as usual. Claude reads the code, then asks one question at a time, labelled with how many are left (`[Decision 1 of about 3]`). Answer in a sentence.
 3. When every decision is settled, reply `go` (or `/your-call:go`). Claude implements only what you decided, maps each decision to the line that carries it, and appends it to `.your-call/decisions.md`.
 4. `/your-call:exit` turns it off. Settings and logs are kept.
 
@@ -51,7 +51,7 @@ Before, Claude decides for you, e.g.:
 After, with your-call on:
 
 ```
-[Decision] What happens if the order button is pressed twice?
+[Decision 1 of about 3] What happens if the order button is pressed twice?
 Now: two orders are created.
 Options: ignore the second click / show an error / allow both
 ```
@@ -71,7 +71,7 @@ You answer, Claude grades it, asks anything still open, then waits for `go`.
 - `hooks/`: `SessionStart` and `SubagentStart` inject the core rules; `UserPromptSubmit` records whether this turn is approved; `PreToolUse` blocks `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, writing `Bash` and `Monitor` commands, and every `PowerShell` command until you approve, and `Agent`/`Task` delegation without a `[your-call decisions]` block at any time. Claude's own plan and memory files (`~/.claude/plans/`, `~/.claude/projects/*/memory/`) stay writable.
 - `skills/`: `your-call` (the method), `gate`, `grade`, `explain`, `log`, and the commands `setup`, `go`, `exit`.
 - `.your-call/` in your project: `config` (Claude may edit it only in a turn you start with `/your-call:setup` or `/your-call:exit`; `go` does not unlock it), `state-<session id>` (one approval file per session, managed by the hooks, deleted after about a week), `decisions.md`, and `learning.md` when the learning log is on.
-- `tests/`: shell unit tests for the hooks (`bash tests/run.sh`). `evals/`: 74 hand-run scenarios against a small fixture.
+- `tests/`: shell unit tests for the hooks (`bash tests/run.sh`). `evals/`: 75 hand-run scenarios against a small fixture.
 
 ## Known limits
 

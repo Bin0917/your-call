@@ -9,6 +9,8 @@ After every answer to a `[Decision]`, give one verdict and a short response (abo
 
 ## Verdicts
 
+Say the verdict in the user's language; in Korean **적절해요**, **빠진 게 있어요**, **이대로면 문제가 돼요**. Only the learning log keeps the English words.
+
 **sound** — the answer handles the behavior and its main risks.
 - Say so in a few words. Add the principle or trade-off behind it in 1–2 lines.
 - No generic praise ("great question").

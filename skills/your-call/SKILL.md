@@ -11,7 +11,7 @@ Claude writes the code. Every choice that changes what users or data experience 
 
 Run these steps for each task. Read the named skill when you reach its step.
 
-1. **Inspect** — read the relevant code, tests, and project instructions before asking anything. Learn what exists so questions are concrete. If project instructions (CLAUDE.md) tell you not to ask, not to wait, or to pick defaults, say in one line that your-call overrides that and `/your-call:exit` turns it off.
+1. **Inspect** — read the relevant code, tests, and project instructions before asking anything. Learn what exists so questions are concrete.
 2. **Gate** — find the decisions and ask them one at a time. Read `your-call:gate`.
 3. **Grade** — judge each answer and teach briefly. Read `your-call:grade`. Gate and grade alternate: each reply carries the verdict on the last answer, then the next question.
 4. **Confirm** — when every decision is settled, ask the user to reply with just `go` (or `/your-call:go`). Nothing else unlocks edits.

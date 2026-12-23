@@ -41,6 +41,32 @@ Say the verdict in the user's language; in Korean **적절해요**, **빠진 게
 - Cite briefly (`src/orders.ts:42`, or the doc name).
 - If you are not sure, say "not sure" plainly and say what would confirm it. Do not dress guesses as facts.
 
+## Card
+
+After the verdict, draw one small lock card (monospace, so it only lines up in a terminal), then the next question below it. Copy a template verbatim and fill the right column; keep each line short. The code line is where this decision lands in the repo — read the file for it; for new code name the file and area, not a guessed line.
+
+Settled (sound, or incomplete once the follow-up is answered):
+
+```
+  ▄███▄
+ █     █     your-call · 결정 N/T · 정해짐
+▐███████▌    <the decision, one line>
+▐██ ▪ ██▌    엮인 코드  file:line  <what it is>
+▐███████▌    거치는 길  a › b › c
+```
+
+Not settled yet (incorrect, or incomplete on the first pass) — same lock, cracked keyhole, a `!`, and where it breaks. Never put the right answer on it:
+
+```
+  ▄███▄
+ █     █     your-call · 결정 N/T · 이대로면 문제가 돼요
+▐███████▌    <what goes wrong, one line>
+▐██ ╳ ██▌ !  터지는 곳  file:line
+▐███████▌
+```
+
+Translate the header words (`정해짐`, the verdict, `엮인 코드`, `거치는 길`, `터지는 곳`) to the user's language. The card is text you print, not a hook, so it only appears when you follow this step.
+
 ## Learning log
 
 If `learning_log: true`, the log step records verdict and concept, e.g. `idempotency | incorrect → sound after 1 follow-up`. Track the verdict history per decision so it can be written.

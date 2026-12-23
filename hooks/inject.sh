@@ -17,6 +17,8 @@ lock() {
 
 reminder() { echo 'your-call is ON: never decide behavior yourself; ask, don'"'"'t recommend; follow the your-call skill. Edits are blocked until the user replies "go".'; }
 approval() { echo 'your-call: the user approved implementation for THIS turn only. Implement only the agreed decisions, then record them with your-call:log and end with the your-call:explain block.'; }
+unlock_msg() { echo 'your-call: unlocked for THIS task (/your-call:unlock). Skip the questions and do what the user asked directly; do not run gate or grade. It re-locks when this turn ends: the user runs /your-call:unlock again for the next task, or /your-call:lock to return to your-call mode now.'; }
+lock_msg() { echo 'your-call: locked (/your-call:lock). your-call mode is on again: ask each behavior decision one at a time and wait for the user to reply go.'; }
 
 # read_last MESSAGE: sets LAST to "open" if it leaves a decision open, "asked" if it asks for `go`, else "".
 read_last() {
@@ -93,13 +95,22 @@ case "$1" in
     last="$(yc_last)"
     lock   # first: if anything below dies, last turn's approval must not survive
     p="$(json_str "$in" prompt)"; p="${p:0:400}"   # longer than any approval; the rest does not matter here
+    ptrim="${p#"${p%%[![:space:]]*}"}"; shopt -s nocasematch
+    # /your-call:unlock skips the gate for this task; /your-call:lock returns to your-call mode now.
+    if [[ $ptrim =~ ^/your-call:unlock[[:space:]]*$ ]]; then
+      shopt -u nocasematch; yc_state_set true; reminder; unlock_msg; exit 0
+    fi
+    if [[ $ptrim =~ ^/your-call:lock[[:space:]]*$ ]]; then
+      shopt -u nocasematch; yc_state_set false; reminder; lock_msg; exit 0
+    fi
+    shopt -u nocasematch
     if . "$HERE/approval.sh" 2>/dev/null && yc_is_approval "$p"; then ok=true; else ok=false; fi
-    # While a decision is open every approval is an answer, or too early; only the command overrides that.
-    # Otherwise bare `go` counts at any time, other phrases ("진행해") once Claude has asked for it.
+    # An approval unlocks only against a question: a phrase once Claude has asked for `go`, and an open
+    # [Decision] is always an answer. With nothing asked, even bare `go` re-opens the gate; the command overrides.
     why=""
     if [ $ok = true ] && [ "$YC_PLAIN" != 2 ]; then
       if [ "$last" = open ]; then ok=false; why=open
-      elif [ "$YC_PLAIN" != 1 ] && [ "$last" != asked ]; then ok=false; why=unasked; fi
+      elif [ "$last" != asked ]; then ok=false; why=unasked; fi
     elif [ $ok = false ] && [ ${#p} -le 60 ] && [[ $p != *'?'* && $p =~ (^|[^A-Za-z])[Gg][Oo]([^A-Za-z]|$) ]]; then why=near
     fi
     # /your-call:setup and /your-call:exit unlock edits to .your-call/config for this turn only.
@@ -110,7 +121,7 @@ case "$1" in
     [ "$ok" = true ] && [ "$last" = open ] && echo 'your-call: the user forced approval while a [Decision] is open. Do not ask it again and do not answer it yourself: implement what is settled, make the open part stop with a clear "not decided yet" error or leave it as it is, and say which decision is still open.'
     case "$why" in
       open) echo 'your-call: this reply sounds like an approval, but the [Decision] in your last message is still open, so edits stay locked. If it answers the decision, take it as the answer. If not, say which decision is open and ask it again; the user can force approval with /your-call:go.' ;;
-      unasked) echo 'your-call: this reply sounds like an approval, but your last message did not ask for `go`, so edits stay locked. Once every decision is settled, end with: Reply `go` to implement.' ;;
+      unasked) echo 'your-call: this reply sounds like an approval, but nothing has been asked to approve, so edits stay locked. If the task has behavior decisions, read your-call:gate and ask them one at a time; once every decision is settled, end with: Reply `go` to implement. If the user wants you to skip the questions this once, they can run /your-call:unlock.' ;;
       near) echo 'your-call: this reply may be meant as an approval, but edits unlock only for an approval on its own. If the user wants you to implement, ask them to send exactly `go`.' ;;
     esac
     ;;

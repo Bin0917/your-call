@@ -15,8 +15,9 @@ test_ss_resets_state() { on; yc_state_set true; ss >/dev/null; assert_eq false "
 test_prompt_disabled_silent() { assert_eq "" "$(pr go)" "stdout"; assert_file_absent .your-call/state; }
 test_prompt_reminder() { on; assert_eq "$REMINDER" "$(pr 'what does this do')" "out"; assert_eq false "$(yc_state_get)" "state"; }
 test_prompt_approval() {
-  on; local out; out="$(pr go)"
-  assert_eq "$REMINDER"$'\n'"$APPROVAL" "$out" "out"; assert_eq true "$(yc_state_get)" "state"
+  on; stp A "$ASK"
+  local out; out="$(printf '{"session_id":"A","prompt":"go"}' | bash "$ROOT/hooks/inject.sh" prompt)"
+  assert_eq "$REMINDER"$'\n'"$APPROVAL" "$out" "out"; assert_eq true "$(appr A)" "state"
 }
 test_prompt_relock() { on; yc_state_set true; pr 'B로 할게' >/dev/null; assert_eq false "$(yc_state_get)" "state"; }
 test_prompt_bad_stdin() {
@@ -30,7 +31,7 @@ test_prompt_empty_stdin() {
   assert_eq false "$(yc_state_get)" "state"
 }
 test_prompt_multiline_json() {
-  on; printf '{"session_id":"x","prompt":"go\\n"}' | bash "$ROOT/hooks/inject.sh" prompt >/dev/null
+  on; stp x "$ASK"; printf '{"session_id":"x","prompt":"go\\n"}' | bash "$ROOT/hooks/inject.sh" prompt >/dev/null
   assert_eq true "$(appr x)" "go with trailing newline"
 }
 test_unknown_mode_silent() { on; assert_eq "" "$(echo '{}' | bash "$ROOT/hooks/inject.sh" bogus)" "out"; }
@@ -48,7 +49,7 @@ test_prompt_config_ok_on_exit_setup() {
 }
 test_prompt_config_ok_not_for_others() {
   on
-  pr go >/dev/null; assert_eq true "$(yc_state_get)" "go approves"; assert_eq false "$(yc_state_key config_ok)" "go"
+  stp A "$ASK"; spr A go; assert_eq true "$(appr A)" "go approves"; assert_eq false "$(YC_SID=A; yc_state_key config_ok)" "go"
   pr "/your-call:setups" >/dev/null; assert_eq false "$(yc_state_key config_ok)" "lookalike"
   pr "please run /your-call:exit" >/dev/null; assert_eq false "$(yc_state_key config_ok)" "embedded"
   pr "hello" >/dev/null; assert_eq false "$(yc_state_key config_ok)" "plain"
@@ -69,29 +70,29 @@ sst() { printf '{"session_id":"%s","source":"%s"}' "$1" "$2" | bash "$ROOT/hooks
 spr() { printf '{"session_id":"%s","prompt":"%s"}' "$1" "$2" | bash "$ROOT/hooks/inject.sh" prompt >/dev/null; }
 appr() { local YC_SID="$1"; yc_state_get; }
 test_session_approval_is_isolated() {
-  on; spr A go
+  on; stp A "$ASK"; spr A go
   assert_eq true "$(appr A)" "A"; assert_eq false "$(appr B)" "B"; assert_file_absent .your-call/state
   spr B hello; assert_eq true "$(appr A)" "B's prompt leaves A alone"
   sst B startup; assert_eq true "$(appr A)" "B's start leaves A alone"
   spr A hello; assert_eq false "$(appr A)" "A relocks"
 }
-test_session_id_sanitized() { on; spr '../../x/y' go; assert_eq true "$(appr xy)" "sanitized name"; }
+test_session_id_sanitized() { on; stp '../../x/y' "$ASK"; spr '../../x/y' go; assert_eq true "$(appr xy)" "sanitized name"; }
 test_session_id_in_prompt_text() {
   on; printf '%s' '{"prompt":"\"session_id\":\"B\"","session_id":"A"}' | bash "$ROOT/hooks/inject.sh" prompt >/dev/null
   assert_file_absent .your-call/state-B; [ -f .your-call/state-A ] || fail "state-A missing"
 }
-test_prompt_without_session_locks_all() { on; spr A go; printf garbage | bash "$ROOT/hooks/inject.sh" prompt >/dev/null; assert_eq false "$(appr A)" "A"; }
+test_prompt_without_session_locks_all() { on; spr A /your-call:go; printf garbage | bash "$ROOT/hooks/inject.sh" prompt >/dev/null; assert_eq false "$(appr A)" "A"; }
 test_ss_compact_keeps_state() {
-  on; spr A go; sst A compact; assert_eq true "$(appr A)" "compact keeps"
+  on; spr A /your-call:go; sst A compact; assert_eq true "$(appr A)" "compact keeps"
   sst B compact; assert_eq false "$(appr B)" "compact never grants"
   local s
-  for s in startup resume clear compacted ''; do spr A go; sst A "$s"; assert_eq false "$(appr A)" "source [$s] resets"; done
-  spr A go; printf '{"session_id":"A"}' | bash "$ROOT/hooks/inject.sh" session-start >/dev/null; assert_eq false "$(appr A)" "no source"
-  spr A go; printf '{"session_id":"A","x":"\\"source\\":\\"compact\\"","source":"compact' | bash "$ROOT/hooks/inject.sh" session-start >/dev/null; assert_eq false "$(appr A)" "truncated source"
+  for s in startup resume clear compacted ''; do spr A /your-call:go; sst A "$s"; assert_eq false "$(appr A)" "source [$s] resets"; done
+  spr A /your-call:go; printf '{"session_id":"A"}' | bash "$ROOT/hooks/inject.sh" session-start >/dev/null; assert_eq false "$(appr A)" "no source"
+  spr A /your-call:go; printf '{"session_id":"A","x":"\\"source\\":\\"compact\\"","source":"compact' | bash "$ROOT/hooks/inject.sh" session-start >/dev/null; assert_eq false "$(appr A)" "truncated source"
   assert_contains "$(printf '{"session_id":"A","source":"compact"}' | bash "$ROOT/hooks/inject.sh" session-start)" "OVERRIDES" "core still printed"
 }
 test_ss_deletes_old_session_files() {
-  on; spr old go; spr new go; echo x > .your-call/decisions.md
+  on; spr old /your-call:go; spr new /your-call:go; echo x > .your-call/decisions.md
   touch -t 202001010000 .your-call/state-old .your-call/decisions.md .your-call/config
   sst A startup
   assert_file_absent .your-call/state-old
@@ -101,14 +102,14 @@ test_ss_deletes_old_session_files() {
 # --- project lookup from a subdirectory ---
 test_inject_finds_config_above() {
   on; mkdir -p a/b; local top=$PWD; CLAUDE_PROJECT_DIR="$top/a/b"
-  spr A go; [ -f "$top/.your-call/state-A" ] || fail "state not at the config's directory"
+  spr A /your-call:go; [ -f "$top/.your-call/state-A" ] || fail "state not at the config's directory"
   assert_file_absent "$top/a/b/.your-call"
 }
 
 # Claude Code sends "<task-notification>..." as a prompt when a background task ends.
 test_prompt_task_notification_keeps_state() {
   on; local n='<task-notification>\n<task-id>b1</task-id>\n<summary>go</summary>\n</task-notification>'
-  spr A go; assert_contains "$(printf '{"session_id":"A","prompt":"%s"}' "$n" | bash "$ROOT/hooks/inject.sh" prompt)" "$APPROVAL" "approval still announced"
+  spr A /your-call:go; assert_contains "$(printf '{"session_id":"A","prompt":"%s"}' "$n" | bash "$ROOT/hooks/inject.sh" prompt)" "$APPROVAL" "approval still announced"
   assert_eq true "$(appr A)" "keeps an approval"
   spr A 'B로 할게'; spr A "$n"; assert_eq false "$(appr A)" "never grants"
   spr B "$n"; assert_eq false "$(appr B)" "no state yet"
@@ -132,8 +133,9 @@ test_plain_go_needs_settled_decisions() {
   on; local p
   for p in go 'Go!' '`go`' 'ＧＯ'; do
     stp A "$OPEN"; spr A "$p"; assert_eq false "$(appr A)" "[$p] with a decision open"
-    stp A "Done looking."; spr A "$p"; assert_eq true "$(appr A)" "[$p] with none open"
-    spr N "$p"; assert_eq true "$(appr N)" "[$p] in a new session"
+    stp A "$ASK"; spr A "$p"; assert_eq true "$(appr A)" "[$p] after the ask"
+    stp A "Done looking."; spr A "$p"; assert_eq false "$(appr A)" "[$p] with nothing asked"
+    spr N "$p"; assert_eq false "$(appr N)" "[$p] in a new session, nothing asked"
   done
   for p in '/your-call:go' '/your-call:go 🚀'; do stp A "$OPEN"; spr A "$p"; assert_eq true "$(appr A)" "[$p] overrides"; done
   stp A "$OPEN"; assert_contains "$(printf '{"session_id":"A","prompt":"go"}' | bash "$ROOT/hooks/inject.sh" prompt)" "still open" "Claude is told why"
@@ -179,23 +181,23 @@ test_review_question_is_not_a_request() {
 test_stop_disabled_silent() { assert_eq "" "$(stp A "$ASK")" "stdout"; assert_file_absent .your-call; }
 test_unasked_approval_is_explained() {
   on; stp A "Done looking."
-  assert_contains "$(printf '{"session_id":"A","prompt":"응 만들어줘"}' | bash "$ROOT/hooks/inject.sh" prompt)" "did not ask for" "told why"
+  assert_contains "$(printf '{"session_id":"A","prompt":"응 만들어줘"}' | bash "$ROOT/hooks/inject.sh" prompt)" "nothing has been asked" "told why"
   stp A "$OPEN"
   assert_contains "$(printf '{"session_id":"A","prompt":"응 만들어줘"}' | bash "$ROOT/hooks/inject.sh" prompt)" "still open" "told why"
-  case "$(printf '{"session_id":"A","prompt":"B please"}' | bash "$ROOT/hooks/inject.sh" prompt)" in *"did not ask for"*) fail "only for approval-like replies" ;; esac
+  case "$(printf '{"session_id":"A","prompt":"B please"}' | bash "$ROOT/hooks/inject.sh" prompt)" in *"nothing has been asked"*) fail "only for approval-like replies" ;; esac
 }
 
 # Approval ends with the turn, except while background work started in it is still running.
 sbg() { printf '{"session_id":"%s","last_assistant_message":"%s","background_tasks":[ {"id":"b1"} ]}' "$1" "$2" | bash "$ROOT/hooks/inject.sh" stop; }
 NOTE='<task-notification>\n<status>completed</status>\n</task-notification>'
 test_approval_ends_with_the_turn() {
-  on; spr A go; stp A 'Implemented.'; assert_eq false "$(appr A)" "after Stop"
+  on; spr A /your-call:go; stp A 'Implemented.'; assert_eq false "$(appr A)" "after Stop"
   spr A "$NOTE"; assert_eq false "$(appr A)" "a late notification does not bring it back"
-  spr A go; sbg A 'Tests are running.'; assert_eq true "$(appr A)" "work still running"
+  spr A /your-call:go; sbg A 'Tests are running.'; assert_eq true "$(appr A)" "work still running"
   spr A "$NOTE"; assert_eq true "$(appr A)" "its notification"; stp A 'All done.'; assert_eq false "$(appr A)" "then it ends"
-  spr A go; sbg A "$OPEN"; assert_eq false "$(appr A)" "a new decision ends it"
+  spr A /your-call:go; sbg A "$OPEN"; assert_eq false "$(appr A)" "a new decision ends it"
   spr A '/your-call:setup'; stp A 'Level?'; assert_eq false "$(YC_SID=A; yc_state_key config_ok)" "config_ok ends too"
-  spr A go; printf '{"session_id":"A","last_assistant_message":"\\"background_tasks\\":[1]"}' | bash "$ROOT/hooks/inject.sh" stop; assert_eq false "$(appr A)" "text that quotes the field"
+  spr A /your-call:go; printf '{"session_id":"A","last_assistant_message":"\\"background_tasks\\":[1]"}' | bash "$ROOT/hooks/inject.sh" stop; assert_eq false "$(appr A)" "text that quotes the field"
 }
 test_notification_keeps_the_ask() {
   on; stp A "$ASK"; spr A "$NOTE"; stp A 'Build finished OK.'; spr A 'yes, do it'; assert_eq true "$(appr A)" "ask still stands"
@@ -217,8 +219,18 @@ test_huge_input_is_quick() {
   spr A '진행해'; assert_eq true "$(appr A)" "the end of a long message counts"
 }
 test_report_after_approval_is_not_an_ask() {
-  on; spr A go; stp A 'Done. I listed it before `go`.'; spr A 'yes, do it'; assert_eq false "$(appr A)" "report"
-  spr A go; stp A 'Done. I listed it before `go`.'; spr A go; assert_eq true "$(appr A)" "bare go still works"
+  on; spr A /your-call:go; stp A 'Done. I listed it before `go`.'; spr A 'yes, do it'; assert_eq false "$(appr A)" "report"
+  spr A /your-call:go; stp A 'Done. I listed it before `go`.'; spr A go; assert_eq false "$(appr A)" "bare go needs a fresh ask too"
+}
+test_lock_unlock_commands() {
+  on
+  assert_contains "$(printf '{"session_id":"A","prompt":"/your-call:unlock"}' | bash "$ROOT/hooks/inject.sh" prompt)" "unlocked for THIS task" "unlock message"
+  assert_eq true "$(appr A)" "unlock approves with nothing asked"
+  stp A 'Done.'; assert_eq false "$(appr A)" "unlock re-locks when the turn ends"
+  spr A '/your-call:unlock now'; assert_eq false "$(appr A)" "words after the command do not unlock"
+  spr A '/Your-Call:Unlock'; assert_eq true "$(appr A)" "case-insensitive"
+  assert_contains "$(printf '{"session_id":"A","prompt":"/your-call:lock"}' | bash "$ROOT/hooks/inject.sh" prompt)" "on again" "lock message"
+  assert_eq false "$(appr A)" "lock re-locks now"
 }
 test_forced_approval_names_the_open_decision() {
   on; stp A "$OPEN"; assert_contains "$(printf '{"session_id":"A","prompt":"/your-call:go"}' | bash "$ROOT/hooks/inject.sh" prompt)" "forced approval" "told"

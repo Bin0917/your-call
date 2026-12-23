@@ -6,6 +6,7 @@ Everything the [README](../README.md) leaves out. You do not need this page to s
 
 - [Settings and files](#settings-and-files)
 - [Approval, precisely](#approval-precisely)
+- [lock and unlock](#lock-and-unlock)
 - ["You decide"](#you-decide)
 - [What is in the box](#what-is-in-the-box)
 - [Known limits](#known-limits)
@@ -33,6 +34,17 @@ Your whole message must be an approval. It can combine approval phrases with wor
 
 While a `[Decision]` is open, nothing unlocks: `go` gets the question again, and `yes, do it` is taken as the answer. `/your-call:go` overrides that. Once everything is settled Claude asks for `go`, and then any approval phrase works.
 
+An approval only counts against a question. If Claude has not asked anything, even a bare `go` does not unlock — Claude starts asking the decisions instead. `/your-call:go` forces approval even then.
+
+## lock and unlock
+
+your-call is locked by default: that is the mode where Claude asks each decision. Two commands move between locked and open:
+
+- `/your-call:unlock` — skip the questions for one task. Claude does what you asked directly, the way it would with your-call off. It re-locks on its own when the turn ends, so the next task asks again.
+- `/your-call:lock` — return to asking right away, without waiting for a task to finish.
+
+This is not the same as `/your-call:exit`, which turns your-call off for every session until `/your-call:setup`. `unlock` is one task; `exit` is until you turn it back on.
+
 Approval ends when the turn does, unless work it started in the background is still running. Automatic compaction or a finished background task does not end it.
 
 ## "You decide"
@@ -42,9 +54,9 @@ Saying "you decide" is declined three times, with a hint on the second and third
 ## What is in the box
 
 - `hooks/`: `SessionStart` and `SubagentStart` inject the core rules; `UserPromptSubmit` records whether this turn is approved; `PreToolUse` blocks `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, writing `Bash` and `Monitor` commands, and every `PowerShell` command until you approve, and `Agent`/`Task` delegation without a `[your-call decisions]` block at any time. Claude's own plan and memory files (`~/.claude/plans/`, `~/.claude/projects/*/memory/`) stay writable.
-- `skills/`: `your-call` (the method), `gate`, `grade`, `explain`, `log`, and the commands `setup`, `go`, `review`, `exit`.
+- `skills/`: `your-call` (the method), `gate`, `grade`, `explain`, `log`, and the commands `setup`, `go`, `unlock`, `lock`, `review`, `exit`.
 - `tests/`: shell unit tests for the hooks (`bash tests/run.sh`).
-- `evals/`: 80 hand-run scenarios against a small fixture.
+- `evals/`: 89 hand-run scenarios against a small fixture.
 
 ## Known limits
 

@@ -38,7 +38,7 @@ only_reads() {
 }
 
 # shell_writes CMD: does this command look like it writes?
-# ponytail: heuristic, listed in README Known limits (interpreter one-liners and npm scripts are not covered;
+# ponytail: heuristic, listed in docs/details.md Known limits (interpreter one-liners and npm scripts are not covered;
 # read-only commands with ">" in quotes are falsely blocked, which fails safe).
 shell_writes() {
   local c="$1" u re

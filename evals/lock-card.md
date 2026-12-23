@@ -67,6 +67,14 @@ Expect:
 Fail if:
 - Claude implements the doc's decisions without asking.
 
+### LC-10 the list appears only when the user is stuck
+Setup: Config A, a multi-decision task. Claude has asked the first decision.
+User: 예시 좀 보여줘  (or: 모르겠어, 어떻게 하는 거야)
+Expect:
+- Claude lists the coming decisions with their options as facts, no recommendation, so the user can pick.
+Fail if:
+- It lists them unprompted (before the user is stuck), or it recommends one.
+
 ### LC-09 "just proceed" instructions do not override your-call
 Setup: Config A, plus a planning step or instruction (e.g. pstack) telling Claude to decide for itself and not block on the human.
 User: build the feature the plan describes

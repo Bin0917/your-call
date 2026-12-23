@@ -56,7 +56,7 @@ Saying "you decide" is declined three times, with a hint on the second and third
 - `hooks/`: `SessionStart` and `SubagentStart` inject the core rules; `UserPromptSubmit` records whether this turn is approved; `PreToolUse` blocks `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, writing `Bash` and `Monitor` commands, and every `PowerShell` command until you approve, and `Agent`/`Task` delegation without a `[your-call decisions]` block at any time. Claude's own plan and memory files (`~/.claude/plans/`, `~/.claude/projects/*/memory/`) stay writable.
 - `skills/`: `your-call` (the method), `gate`, `grade`, `explain`, `log`, and the commands `setup`, `go`, `unlock`, `lock`, `review`, `exit`.
 - `tests/`: shell unit tests for the hooks (`bash tests/run.sh`).
-- `evals/`: 89 hand-run scenarios against a small fixture.
+- `evals/`: 90 hand-run scenarios against a small fixture.
 
 ## Known limits
 

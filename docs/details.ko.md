@@ -56,7 +56,7 @@ your-call은 기본이 잠금(lock)입니다. 이게 Claude가 결정을 하나�
 - `hooks/`: `SessionStart`와 `SubagentStart`는 핵심 규칙을 넣고, `UserPromptSubmit`은 이번 턴이 승인됐는지 기록합니다. `PreToolUse`는 승인 전까지 `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, 파일을 쓰는 `Bash`와 `Monitor` 명령, 모든 `PowerShell` 명령을 막습니다. `[your-call decisions]` 블록이 없는 `Agent`/`Task` 위임은 언제나 막습니다. Claude가 쓰는 계획과 메모리 파일(`~/.claude/plans/`, `~/.claude/projects/*/memory/`)은 막지 않습니다.
 - `skills/`: 전체 방법을 담은 `your-call`과 `gate`, `grade`, `explain`, `log`, 그리고 명령어 `setup`, `go`, `unlock`, `lock`, `review`, `exit`입니다.
 - `tests/`: hook 단위 테스트입니다(`bash tests/run.sh`).
-- `evals/`: 작은 예제 프로젝트에서 직접 돌려 보는 시나리오 89개입니다.
+- `evals/`: 작은 예제 프로젝트에서 직접 돌려 보는 시나리오 90개입니다.
 
 ## 알려진 한계
 

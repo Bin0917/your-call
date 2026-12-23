@@ -51,6 +51,7 @@ Now: two orders are created.
 - Ask what happens, once. Do not follow up a settled outcome ("it throws an error") with questions about its details.
 - While a decision is open, always label it `[Decision ...]` (translated is fine) and do not mention `go`. The hook uses both to tell an answer from an approval.
 - The count is enough; do not list the coming decisions unless asked.
+- If the user asks for an example, or says they don't know how to go about the whole thing (not an answer to one decision), then show the coming decisions as a list — each with its options as facts, no recommendation — so they can pick. This is the scaffold to reach for only when they are stuck; the default stays one question at a time.
 - When every decision is settled, name the choices you will make yourself in one line (`Without asking: ...`) so the user can object. It must be complete: new dependencies, new files, environment variables, and any default or timing value belong there, and nothing may first appear after the edits. Currency and prices are decisions, never on this line. Then end with: "Reply `go` to implement."
 
 ## "You decide" ladder

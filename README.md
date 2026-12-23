@@ -63,6 +63,8 @@ On Windows you also need [Git for Windows](https://gitforwindows.org/), because 
 |---------|--------------|
 | `/your-call:setup` | Turn it on, or change settings |
 | `/your-call:go` | Approve, even if a question is still open |
+| `/your-call:unlock` | Skip the questions for one task, then it re-locks |
+| `/your-call:lock` | Return to asking, after an unlock |
 | `/your-call:review` | A short quiz on your own decisions |
 | `/your-call:exit` | Turn it off. Your settings and logs stay. |
 
@@ -77,10 +79,13 @@ On Windows you also need [Git for Windows](https://gitforwindows.org/), because 
 | `ok`, `go?` | 🔒 Still locked. That could mean anything. |
 | `go but skip the tests` | 🔒 Still locked. Say the change first, then send `go`. |
 | `go` while a question is open | 🔒 Still locked. Claude asks the question again. |
+| `go` when Claude asked nothing | 🔒 Still locked. Claude starts asking instead. |
 
 One `go` is good for one turn. The next change starts locked again.
 
 "You decide" doesn't work right away either. Claude hands the question back three times before it chooses for you.
+
+In a hurry? `/your-call:unlock` lets Claude just do the next task with no questions; it locks itself again when the task is done, and `/your-call:lock` switches back right away.
 
 ## Feedback welcome
 

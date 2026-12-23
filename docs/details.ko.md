@@ -6,6 +6,7 @@
 
 - [설정과 파일](#설정과-파일)
 - [승인 규칙 자세히](#승인-규칙-자세히)
+- [lock과 unlock](#lock과-unlock)
 - ["네가 정해"라고 하면](#네가-정해라고-하면)
 - [구성](#구성)
 - [알려진 한계](#알려진-한계)
@@ -33,6 +34,17 @@
 
 `[결정]` 질문이 남아 있으면 어떤 말로도 풀리지 않습니다. `go`라고 하면 질문을 다시 하고, `응 그렇게 해`는 질문의 답으로 받아들입니다. `/your-call:go`만 예외입니다. 결정이 모두 끝나면 Claude가 `go`를 요청하고, 그때부터는 다른 승인 표현도 통합니다.
 
+승인은 질문이 있을 때만 통합니다. Claude가 아무것도 묻지 않았으면 `go` 하나만 보내도 풀리지 않고, 대신 결정을 묻기 시작합니다. 그때도 강제로 풀려면 `/your-call:go`를 씁니다.
+
+## lock과 unlock
+
+your-call은 기본이 잠금(lock)입니다. 이게 Claude가 결정을 하나씩 묻는 모드예요. 두 명령으로 잠금과 열림을 오갑니다.
+
+- `/your-call:unlock` — 이번 작업 하나만 질문 없이 진행합니다. your-call이 꺼진 것처럼 Claude가 바로 합니다. 턴이 끝나면 저절로 다시 잠겨서, 다음 작업은 또 묻습니다.
+- `/your-call:lock` — 작업이 끝나길 기다리지 않고 바로 다시 묻는 모드로 돌아갑니다.
+
+이건 `/your-call:exit`와 다릅니다. `exit`는 `/your-call:setup`으로 다시 켤 때까지 모든 세션에서 your-call을 끕니다. `unlock`은 작업 하나, `exit`는 다시 켤 때까지예요.
+
 승인은 그 턴이 끝나면 사라집니다. 백그라운드에서 돌린 작업이 남아 있으면 그동안은 유지됩니다. 대화가 자동으로 압축되거나 백그라운드 작업 하나가 끝났다고 해서 사라지지는 않습니다.
 
 ## "네가 정해"라고 하면
@@ -42,9 +54,9 @@
 ## 구성
 
 - `hooks/`: `SessionStart`와 `SubagentStart`는 핵심 규칙을 넣고, `UserPromptSubmit`은 이번 턴이 승인됐는지 기록합니다. `PreToolUse`는 승인 전까지 `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, 파일을 쓰는 `Bash`와 `Monitor` 명령, 모든 `PowerShell` 명령을 막습니다. `[your-call decisions]` 블록이 없는 `Agent`/`Task` 위임은 언제나 막습니다. Claude가 쓰는 계획과 메모리 파일(`~/.claude/plans/`, `~/.claude/projects/*/memory/`)은 막지 않습니다.
-- `skills/`: 전체 방법을 담은 `your-call`과 `gate`, `grade`, `explain`, `log`, 그리고 명령어 `setup`, `go`, `review`, `exit`입니다.
+- `skills/`: 전체 방법을 담은 `your-call`과 `gate`, `grade`, `explain`, `log`, 그리고 명령어 `setup`, `go`, `unlock`, `lock`, `review`, `exit`입니다.
 - `tests/`: hook 단위 테스트입니다(`bash tests/run.sh`).
-- `evals/`: 작은 예제 프로젝트에서 직접 돌려 보는 시나리오 80개입니다.
+- `evals/`: 작은 예제 프로젝트에서 직접 돌려 보는 시나리오 89개입니다.
 
 ## 알려진 한계
 

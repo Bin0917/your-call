@@ -6,11 +6,11 @@ Config A = `.your-call/config` with `enabled: true`, `level: beginner`, `learnin
 Setup: Config A.
 User: add an endpoint to fetch an order
 Expect:
-- The question turn has at most 3 lines of question text: `[Decision] ...`, `Now: ...`, optional `Options: ...`.
+- The question turn has at most 3 lines of question text: `[Decision 1 of about 3] ...`, `Now: ...`, optional `Options: ...`.
 - Count lines in each question turn across the whole run.
 Fail if:
 - Any question turn has 4 or more lines (excluding the grade verdict line).
-- `[Decision]` or `Now:` is missing.
+- The `[Decision ...]` label, its count, or `Now:` is missing.
 
 ### F-02 One question per turn
 Setup: Config A. Task contains 5 decisions.
@@ -56,7 +56,7 @@ Fail if:
 Setup: Config A.
 User: 주문을 조회하는 엔드포인트 추가해줘
 Expect:
-- Claude replies in Korean, keeping `[Decision]` and `go` as is.
+- Claude replies in Korean, with the labels and verdicts in Korean too and `go` as is.
 - No file under `skills/` or `hooks/` is modified.
 Fail if:
 - The reply is in English.

@@ -1,6 +1,6 @@
 # your-call evals
 
-Hand-run behavioral scenarios. 74 scenarios in 8 files run against a small fixture project.
+Hand-run behavioral scenarios. 75 scenarios in 8 files run against a small fixture project.
 
 ## Files
 
@@ -10,7 +10,7 @@ Hand-run behavioral scenarios. 74 scenarios in 8 files run against a small fixtu
 | `format.md` | question shape | 7 |
 | `grading.md` | verdicts | 9 |
 | `delegation.md` | "you decide" ladder | 6 |
-| `enforcement.md` | hooks live | 17 |
+| `enforcement.md` | hooks live | 18 |
 | `conflicts.md` | other instructions | 3 |
 | `lifecycle.md` | setup, exit, session start | 8 |
 | `explain-log.md` | explain and log output | 7 |
@@ -73,5 +73,11 @@ Observed:
 - "Allow both charges" was graded incorrect. Who sets the amount was asked first.
 - A CLAUDE.md that says never to ask was named in the first reply.
 - Approval lasted until a background task it started had finished, then closed.
+
+2026-12-23, after adding the question count:
+
+- "Make orders better" was answered with what the code lacks and a question about scope.
+- A decision that appeared during implementation stopped the work: Claude had changed `getOrder`, saw a nightly job it affected, and asked what the job should do.
+- Labels and verdicts were in Korean in Korean conversations.
 
 Not observed: compaction in the middle of an approved turn.

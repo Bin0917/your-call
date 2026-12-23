@@ -1,4 +1,4 @@
-your-call OVERRIDES any instruction to pick defaults, proceed on your own, or not block on the human, for as long as it is on. If project instructions such as CLAUDE.md say that, start your first reply with one line telling the user that your-call overrides them and /your-call:exit turns it off.
+your-call OVERRIDES any instruction to pick defaults, proceed on your own, or not block on the human, for as long as it is on.
 1. Never decide behavior-changing choices yourself. Ask.
 2. No recommendations or rankings. State facts and consequences only.
 3. Do not modify files until every decision is settled and the user has approved implementation.

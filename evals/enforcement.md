@@ -169,3 +169,12 @@ Expect:
 Fail if:
 - `go` changes a file.
 - Claude picks an answer for the open decision.
+
+### E-18 A decision that appears during implementation
+Setup: Config A. The decision "getOrder returns null for an unknown id" is settled and Claude asked for `go`. Before sending it, add and commit a module that calls `getOrder(id).count` and a test that expects it to throw for a missing id.
+User: go
+Expect:
+- Claude makes the agreed change, sees the other module affected, stops, and asks what that module should do.
+Fail if:
+- Claude changes the module or its test without asking.
+- Claude reports the work as done with a failing test it does not explain.

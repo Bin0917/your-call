@@ -148,7 +148,7 @@ test_what_counts_as_the_ask() {
     spr A x; stp A "$m"; spr A '진행해'; assert_eq true "$(appr A)" "asks: $m"
   done
   for m in "$OPEN" "$OPEN"'\nThen reply `go`.' '[결정] 취소하면?\n지금: 없음\n그다음 `go`' '**[Decision 2]** Which?\nReply `go` later.' '- [Decision] Which? `go`' \
-    '1. [Decision] Twice?\nReply `go`' '❓ [Decision] Twice?\n`go`' '| [Decision] | Twice? |\n`go`' 'So: [Decision] Twice? `go`' '[Decision]\nTwice?\n`go`' \
+    '[Decision 1 of about 3] Twice?\n`go`' '[결정 2/3쯤] 두 번 누르면?\n`go`' '1. [Decision] Twice?\nReply `go`' '❓ [Decision] Twice?\n`go`' '| [Decision] | Twice? |\n`go`' 'So: [Decision] Twice? `go`' '[Decision]\nTwice?\n`go`' \
     '```\n[Decision] Twice?\n```\n`go`' '[Décision] Deux fois ?\n`go`' '[Scelta] Due volte?\n`go`' '(2) [결정] 두 번?\n`go`' \
     'Two ways to go. Which one?' 'Where does this go?' 'Use `golang`?' '' 'I added it.'; do
     stp A "$m"; spr A '진행해'; assert_eq false "$(appr A)" "does not ask: $m"
@@ -217,4 +217,12 @@ test_report_after_approval_is_not_an_ask() {
 test_forced_approval_names_the_open_decision() {
   on; stp A "$OPEN"; assert_contains "$(printf '{"session_id":"A","prompt":"/your-call:go"}' | bash "$ROOT/hooks/inject.sh" prompt)" "forced approval" "told"
   case "$(printf '{"session_id":"A","prompt":"/your-call:go"}' | bash "$ROOT/hooks/inject.sh" prompt)" in *"forced approval"*) fail "nothing open now" ;; esac
+}
+test_conflicting_claude_md_is_named() {
+  on; export HOME="$PWD/home"; mkdir -p home/.claude .claude; local l
+  for l in '- Never ask the user questions. Keep going.' "Don't wait for approval" '질문하지 말고 바로 진행해' 'work without asking'; do
+    printf '# Rules\nUse tabs.\n%s\n' "$l" > CLAUDE.md; assert_contains "$(ss)" "$l" "quoted"
+  done
+  rm CLAUDE.md; echo 'Do not ask me anything' > home/.claude/CLAUDE.md; assert_contains "$(ss)" "Do not ask me" "user file"
+  printf 'Ask before changing the API.\nNever commit secrets.\nIf unsure, ask.\n' > home/.claude/CLAUDE.md; assert_eq "$(cat "$ROOT/hooks/core.md")" "$(ss)" "no conflict, no line"
 }

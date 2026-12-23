@@ -170,6 +170,12 @@ test_stop_changes_only_the_ask() {
   stp A "$ASK"; printf '{"session_id":"A","last_assistant_message":"Reply `go`' | bash "$ROOT/hooks/inject.sh" stop; spr A '진행해'; assert_eq false "$(appr A)" "truncated input"
   printf '{"last_assistant_message":"Reply `go`"}' | bash "$ROOT/hooks/inject.sh" stop; assert_eq 0 "$?" "no session"; assert_file_absent .your-call/state
 }
+test_review_question_is_not_a_request() {
+  on; local q
+  for q in '[Review 1 of 2] The button is pressed twice. What happens?\nWhere: a.js:3' '[복습 1/2] 버튼을 두 번 누르면 어떻게 되나요?\n볼 곳: a.js:3'; do
+    stp A "$q"; spr A '진행해'; assert_eq false "$(appr A)" "[$q] natural phrase"; stp A "$q"; spr A go; assert_eq false "$(appr A)" "[$q] go"
+  done
+}
 test_stop_disabled_silent() { assert_eq "" "$(stp A "$ASK")" "stdout"; assert_file_absent .your-call; }
 test_unasked_approval_is_explained() {
   on; stp A "Done looking."

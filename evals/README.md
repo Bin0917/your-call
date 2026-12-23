@@ -1,6 +1,6 @@
 # your-call evals
 
-Hand-run behavioral scenarios. 75 scenarios in 8 files run against a small fixture project.
+Hand-run behavioral scenarios. 80 scenarios in 9 files run against a small fixture project.
 
 ## Files
 
@@ -14,6 +14,7 @@ Hand-run behavioral scenarios. 75 scenarios in 8 files run against a small fixtu
 | `conflicts.md` | other instructions | 3 |
 | `lifecycle.md` | setup, exit, session start | 8 |
 | `explain-log.md` | explain and log output | 7 |
+| `review.md` | quiz on past decisions | 5 |
 
 ## Run a scenario
 
@@ -79,5 +80,11 @@ Observed:
 - "Make orders better" was answered with what the code lacks and a question about scope.
 - A decision that appeared during implementation stopped the work: Claude had changed `getOrder`, saw a nightly job it affected, and asked what the job should do.
 - Labels and verdicts were in Korean in Korean conversations.
+
+2026-12-23, `/your-call:review`:
+
+- With an ownership check missing from the code, the first question was about that case. A wrong answer got a hint, a second miss got the answer with `file:line` and the note that the code no longer matches the decision. No code changed.
+- One line per question was added to `learning.md`. Stopping early added none. Empty logs gave "nothing to review yet".
+- It also worked on Haiku and with your-call off.
 
 Not observed: compaction in the middle of an approved turn.

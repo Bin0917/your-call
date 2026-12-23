@@ -38,10 +38,10 @@ Read `learning_log` from `.your-call/config`. If it is not `true`, skip this fil
 Path: `.your-call/learning.md`. One line per graded decision:
 
 ```
-2026-12-22 | idempotency | incorrect → sound after 1 follow-up
+2026-12-22 | idempotency | incorrect → sound after 1 follow-up | Duplicate order clicks
 ```
 
-- Fields: date | concept | verdict history.
+- Fields: date | concept | verdict history | the decision's title in decisions.md. `your-call:review` uses it to find the code; older lines may lack it.
 - Verdict history: each verdict in order joined by ` → `, then `after N follow-up(s)` when any were asked, e.g. `sound`, `incomplete → sound after 1 follow-up`.
 - Delegated decisions: write `delegated` as the verdict history.
 - "I don't know" explanations do not change the verdict history.
